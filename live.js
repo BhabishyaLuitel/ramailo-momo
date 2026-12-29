@@ -6,7 +6,7 @@ const SERVERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884
 const TOPIC = "ramailo-30934bc3cb1f78ebec/v2";
 import { MENU } from "./menu.js";
 
-export const TABLES = ["Cabin 11", "Cabin 12", "Cabin 13", "Cabin 14", "Table 1", "Table 2", "Table 3", "Table 4"];
+export const TABLES = ["Cabin 11", "Cabin 12", "Cabin 13", "Cabin 14"];
 export const menu = MENU.map((m, i) => ({ ...m, id: i + 1, available: 1 }));
 export const orders = new Map(); // id -> { id, table, at, note, lines, status }
 export const invoices = [];      // { no, table, at, lines, total, ids }
