@@ -25,6 +25,7 @@
 </main>
 <div class="bar" id="bar" hidden><div class="row"><button id="openBill">My bill</button><button id="openCart" class="gold" disabled>Choose items</button></div></div>
 <dialog class="sheet" id="box"></dialog>
+<script src="mqtt.min.js"></script>
 <script type="module">
 import { $, h, rs, say, menuList, cartTotal, newId } from "./common.js";
 import { TABLES, menu, orders, invoices, send, listen, openOrders, sum } from "./live.js";
