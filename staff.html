@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <title>Ramailo Momo staff</title>
 </head>
 <body class="local">
@@ -28,7 +28,7 @@
 <script src="mqtt.min.js"></script>
 <script type="module">
 import { $, h, rs, say } from "./common.js";
-import { TABLES, orders, invoices, send, listen, openOrders, sum, merge } from "./live.js";
+import { TABLES, orders, invoices, send, listen, openOrders, sum, merge } from "./live.js?v=3";
 import { invoice, line, total } from "./invoice.js";
 
 let view = "live", audio, sw, table = 0;

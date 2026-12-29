@@ -12,7 +12,7 @@ svg { width: 100%; max-width: 230px; height: auto; } p { margin: 0; }
 @media print { button { display: none; } body { margin: 0; } }
 </style></head><body><button onclick="print()">Print</button><main id="m"></main>
 <script src="qrcode.js"></script><script type="module">
-import { TABLES } from "./live.js";
+import { TABLES } from "./live.js?v=3";
 document.getElementById("m").innerHTML = TABLES.map((t, i) => { const q = qrcode(0, "M"); q.addData(new URL("./?t=" + (i + 1), location.href).href, "Byte"); q.make();
   return `<div><h1>Ramailo Momo</h1>${q.createSvgTag({ cellSize: 4, margin: 16, scalable: true })}<h2>${t}</h2><p>Scan to see the menu and order</p></div>`; }).join("");
 </script></body></html>
