@@ -1,0 +1,388 @@
+import { DurableObject } from "cloudflare:workers";
+import { MENU } from "./menu.js";
+import { newSalt, hashPassword, sha256, sameText, randomHex } from "./secure.js";
+
+const TABLES = ["Cabin 11", "Cabin 12", "Cabin 13", "Cabin 14"];
+const DAY = 86400000, NPT = 345 * 60000; // Nepal is UTC+5:45
+const MONTHS_LOGIN = 30 * DAY;
+
+// Each entry runs once, in order. To change the database later, add a new entry at the end.
+const MIGRATIONS = [`
+  CREATE TABLE items (id INTEGER PRIMARY KEY, category TEXT NOT NULL, name TEXT NOT NULL, price INTEGER NOT NULL,
+    kind TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', available INTEGER NOT NULL DEFAULT 1,
+    photo INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0);
+  CREATE TABLE photos (item_id INTEGER PRIMARY KEY, data BLOB NOT NULL);
+  CREATE TABLE tables (id INTEGER PRIMARY KEY, name TEXT NOT NULL, token TEXT NOT NULL UNIQUE);
+  CREATE TABLE bills (id INTEGER PRIMARY KEY, table_id INTEGER NOT NULL, table_name TEXT NOT NULL, opened_at INTEGER NOT NULL,
+    closed_at INTEGER, total INTEGER, method TEXT, number INTEGER UNIQUE);
+  CREATE UNIQUE INDEX one_open_bill ON bills(table_id) WHERE closed_at IS NULL;
+  CREATE INDEX bills_closed ON bills(closed_at);
+  CREATE TABLE orders (id TEXT PRIMARY KEY, bill_id INTEGER NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL, created_at INTEGER NOT NULL, accepted_at INTEGER, served_at INTEGER);
+  CREATE INDEX orders_bill ON orders(bill_id);
+  CREATE INDEX orders_status ON orders(status);
+  CREATE TABLE lines (id INTEGER PRIMARY KEY, order_id TEXT NOT NULL, item_id INTEGER NOT NULL, name TEXT NOT NULL, price INTEGER NOT NULL,
+    qty INTEGER NOT NULL, removed INTEGER NOT NULL DEFAULT 0);
+  CREATE INDEX lines_order ON lines(order_id);
+  CREATE TABLE calls (table_id INTEGER PRIMARY KEY, what TEXT NOT NULL, at INTEGER NOT NULL);
+  CREATE TABLE logins (hash TEXT PRIMARY KEY, role TEXT NOT NULL, expires INTEGER NOT NULL);
+  CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+`];
+
+class Bad extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
+const json = (data, init) => Response.json(data, { ...init, headers: { "cache-control": "no-store", ...init?.headers } });
+const text = (v, label, max) => {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (!s || s.length > max) throw new Bad(`${label} is missing or too long.`);
+  return s;
+};
+const midnight = () => Math.floor((Date.now() + NPT) / DAY) * DAY - NPT;
+
+export class Restaurant extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.fails = new Map(); // wrong passwords by address, forgotten when the object sleeps
+    // "ping" is answered without waking the object up, so idle phones cost nothing.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    ctx.blockConcurrencyWhile(async () => this.migrate());
+  }
+
+  rows(query, ...args) { return this.sql.exec(query, ...args).toArray(); }
+  row(query, ...args) { return this.rows(query, ...args)[0]; }
+  run(query, ...args) { return this.sql.exec(query, ...args).rowsWritten; }
+  meta(key) { return this.row("SELECT value FROM meta WHERE key=?", key)?.value; }
+  setMeta(key, value) { this.run("INSERT INTO meta VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, String(value)); }
+
+  migrate() {
+    this.run("CREATE TABLE IF NOT EXISTS migrations (id INTEGER PRIMARY KEY)");
+    const done = this.row("SELECT COUNT(*) AS n FROM migrations").n;
+    this.ctx.storage.transactionSync(() => {
+      MIGRATIONS.slice(done).forEach((m, i) => { this.sql.exec(m); this.run("INSERT INTO migrations VALUES (?)", done + i + 1); });
+      if (done) return;
+      MENU.forEach((m, i) => this.run("INSERT INTO items (category,name,price,kind,description,sort) VALUES (?,?,?,?,?,?)", m.category, m.name, m.price, m.kind, m.description, i));
+      TABLES.forEach((t) => this.run("INSERT INTO tables (name,token) VALUES (?,?)", t, randomHex(9)));
+    });
+  }
+
+  /* ---------- requests ---------- */
+
+  async fetch(request) {
+    const [, , area, ...rest] = new URL(request.url).pathname.split("/");
+    try {
+      if (area === "menu" && request.method === "GET") return json(this.publicMenu());
+      if (area === "photo") return this.photo(Number(rest[0]));
+      if (area === "t") return await this.guest(request, ...rest);
+      if (area === "login" || area === "logout" || area === "setup") return await this.account(request, area);
+      if (area === "staff") return await this.staff(request, ...rest);
+      throw new Bad("Not found.", 404);
+    } catch (e) {
+      if (e instanceof Bad) return json({ error: e.message }, { status: e.status });
+      console.error(e);
+      return json({ error: "Something went wrong. Please try again." }, { status: 500 });
+    }
+  }
+
+  async body(request) {
+    try { const b = await request.json(); if (b && typeof b === "object") return b; } catch {}
+    throw new Bad("Bad request.");
+  }
+
+  /* ---------- live updates ---------- */
+
+  connect(request, tag, first) {
+    if (request.headers.get("upgrade") !== "websocket") throw new Bad("Expected a live connection.", 426);
+    const { 0: client, 1: server } = new WebSocketPair();
+    this.ctx.acceptWebSocket(server, [tag]);
+    server.send(JSON.stringify(first));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  tell(tag, data) {
+    const message = JSON.stringify(data);
+    for (const ws of this.ctx.getWebSockets(tag)) try { ws.send(message); } catch {}
+  }
+  // Call after any change. Staff get the whole board; only the affected table's guests get theirs.
+  changed(tableId) {
+    this.tell("staff", this.board());
+    if (tableId) this.tell("table:" + tableId, this.tableView(tableId));
+  }
+  menuChanged() { this.setMeta("menu", Date.now()); this.tell("staff", this.board()); for (const t of this.rows("SELECT id FROM tables")) this.tell("table:" + t.id, this.tableView(t.id)); }
+  webSocketMessage() {} // clients only listen
+  webSocketClose(ws) { try { ws.close(); } catch {} }
+
+  /* ---------- reading ---------- */
+
+  publicMenu() {
+    return { name: this.env.RESTAURANT_NAME, open: this.meta("closed") !== "1", version: Number(this.meta("menu") || 0),
+      items: this.rows("SELECT id,category,name,price,kind,description,available,photo FROM items ORDER BY sort,id") };
+  }
+  photo(id) {
+    const p = this.row("SELECT data FROM photos WHERE item_id=?", id);
+    if (!p) throw new Bad("Not found.", 404);
+    return new Response(p.data, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } });
+  }
+  ordersWhere(where, ...args) {
+    const map = new Map();
+    for (const r of this.rows(`SELECT o.*, b.table_id, b.table_name, l.id AS line_id, l.name, l.price, l.qty FROM orders o JOIN bills b ON b.id=o.bill_id
+        LEFT JOIN lines l ON l.order_id=o.id AND l.removed=0 WHERE ${where} ORDER BY o.created_at, l.id`, ...args)) {
+      if (!map.has(r.id)) map.set(r.id, { id: r.id, table: r.table_name, tableId: r.table_id, status: r.status, note: r.note, reason: r.reason, at: r.created_at, lines: [] });
+      if (r.line_id) map.get(r.id).lines.push({ id: r.line_id, name: r.name, price: r.price, qty: r.qty });
+    }
+    return [...map.values()];
+  }
+  tableView(tableId) {
+    const orders = this.ordersWhere("b.table_id=? AND b.closed_at IS NULL", tableId);
+    return { orders, total: due(orders), call: this.row("SELECT what FROM calls WHERE table_id=?", tableId)?.what || null,
+      open: this.meta("closed") !== "1", menu: Number(this.meta("menu") || 0) };
+  }
+  board() {
+    const orders = this.ordersWhere("b.closed_at IS NULL AND o.status<>'rejected'");
+    const calls = new Map(this.rows("SELECT table_id, what FROM calls").map((c) => [c.table_id, c.what]));
+    return { name: this.env.RESTAURANT_NAME, open: this.meta("closed") !== "1", menu: Number(this.meta("menu") || 0),
+      tables: this.rows("SELECT id,name,token FROM tables ORDER BY id").map((t) => {
+        const mine = orders.filter((o) => o.tableId === t.id);
+        return { ...t, call: calls.get(t.id) || null, orders: mine, total: due(mine) };
+      }),
+      today: this.row("SELECT COUNT(*) AS bills, COALESCE(SUM(total),0) AS total FROM bills WHERE closed_at>=?", midnight()) };
+  }
+  invoice(billId) {
+    const b = this.row("SELECT id,number,table_name AS \"table\",closed_at AS at,total,method FROM bills WHERE id=? AND closed_at IS NOT NULL", billId);
+    if (!b) throw new Bad("That bill isn't closed yet.", 404);
+    const lines = this.rows(`SELECT l.name,l.price,SUM(l.qty) AS qty FROM lines l JOIN orders o ON o.id=l.order_id
+      WHERE o.bill_id=? AND l.removed=0 AND o.status IN ('cooking','served') GROUP BY l.name,l.price ORDER BY MIN(l.id)`, billId);
+    return { name: this.env.RESTAURANT_NAME, ...b, lines };
+  }
+
+  /* ---------- guests ---------- */
+
+  async guest(request, token, action, id) {
+    const table = this.row("SELECT id,name FROM tables WHERE token=?", token || "");
+    if (!table) throw new Bad("This table code isn't active. Please ask the staff.", 404);
+    if (request.method === "GET") {
+      if (!action) return json({ table: table.name, ...this.tableView(table.id) });
+      if (action === "live") return this.connect(request, "table:" + table.id, this.tableView(table.id));
+      if (action === "invoice") { // only a phone that knows one of the bill's order ids can see the bill
+        const o = this.row("SELECT o.bill_id FROM orders o JOIN bills b ON b.id=o.bill_id WHERE o.id=? AND b.table_id=?", id || "", table.id);
+        if (!o) throw new Bad("Not found.", 404);
+        return json(this.invoice(o.bill_id));
+      }
+    }
+    if (request.method === "POST" && action === "orders") {
+      if (this.meta("closed") === "1") throw new Bad("The kitchen isn't taking orders right now.", 409);
+      this.placeOrder(table, await this.body(request), "new");
+      return json(this.tableView(table.id));
+    }
+    if (request.method === "POST" && action === "call") {
+      const { what } = await this.body(request);
+      if (!["waiter", "bill"].includes(what)) throw new Bad("Bad request.");
+      this.run("INSERT INTO calls VALUES (?,?,?) ON CONFLICT(table_id) DO UPDATE SET what=excluded.what, at=excluded.at", table.id, what, Date.now());
+      this.changed(table.id);
+      return json(this.tableView(table.id));
+    }
+    throw new Bad("Not found.", 404);
+  }
+
+  placeOrder(table, b, status) {
+    if (typeof b.id !== "string" || !/^[0-9a-f]{32}$/.test(b.id)) throw new Bad("Bad order id.");
+    // The phone makes the id, so tapping twice or retrying on bad internet can't order twice.
+    if (this.row("SELECT 1 AS x FROM orders WHERE id=?", b.id)) return;
+    const wanted = new Map();
+    for (const i of Array.isArray(b.items) ? b.items : []) {
+      if (!Number.isInteger(i?.id) || !Number.isInteger(i?.qty) || i.qty < 1 || i.qty > 50) throw new Bad("Check the quantities.");
+      wanted.set(i.id, i.qty);
+    }
+    if (!wanted.size || wanted.size > 60) throw new Bad("Choose at least one item.");
+    if (status === "new" && this.row("SELECT COUNT(*) AS n FROM orders o JOIN bills b ON b.id=o.bill_id WHERE o.status='new' AND b.table_id=?", table.id).n >= 4)
+      throw new Bad("Your earlier orders are still waiting. Please call the staff.", 429);
+    // Prices always come from here, never from the guest's phone.
+    const lines = this.rows("SELECT id,name,price FROM items WHERE available=1").filter((m) => wanted.has(m.id));
+    if (lines.length !== wanted.size) throw new Bad("Something you chose just ran out. Please check your order.", 409);
+    const now = Date.now(), note = typeof b.note === "string" ? b.note.trim().slice(0, 200) : "";
+    this.ctx.storage.transactionSync(() => {
+      this.run("INSERT OR IGNORE INTO bills (table_id,table_name,opened_at) VALUES (?,?,?)", table.id, table.name, now);
+      const bill = this.row("SELECT id FROM bills WHERE table_id=? AND closed_at IS NULL", table.id).id;
+      this.run("INSERT INTO orders (id,bill_id,status,note,source,created_at,accepted_at) VALUES (?,?,?,?,?,?,?)", b.id, bill, status, note, status === "new" ? "guest" : "staff", now, status === "new" ? null : now);
+      for (const l of lines) this.run("INSERT INTO lines (order_id,item_id,name,price,qty) VALUES (?,?,?,?,?)", b.id, l.id, l.name, l.price, wanted.get(l.id));
+    });
+    this.changed(table.id);
+  }
+
+  /* ---------- accounts ---------- */
+
+  checkPassword(password) { if (typeof password !== "string" || password.length < 8 || password.length > 100) throw new Bad("Passwords need at least 8 characters."); }
+  async setPassword(role, password) {
+    this.checkPassword(password);
+    const salt = newSalt();
+    this.setMeta("password:" + role, salt + ":" + await hashPassword(password, salt, this.env.SETUP_CODE));
+    this.run("DELETE FROM logins WHERE role=?", role); // everyone using the old password must log in again
+  }
+  async login(role) {
+    const token = randomHex(32);
+    this.run("DELETE FROM logins WHERE expires<?", Date.now());
+    this.run("INSERT INTO logins VALUES (?,?,?)", await sha256(token), role, Date.now() + MONTHS_LOGIN);
+    return json({ role }, { headers: { "set-cookie": `login=${token}; Path=/api; Max-Age=${MONTHS_LOGIN / 1000}; HttpOnly; Secure; SameSite=Strict` } });
+  }
+  async who(request) {
+    const token = /(?:^|;\s*)login=([0-9a-f]{64})/.exec(request.headers.get("cookie") || "")?.[1];
+    return token ? this.row("SELECT role FROM logins WHERE hash=? AND expires>?", await sha256(token), Date.now())?.role : undefined;
+  }
+  async account(request, area) {
+    if (request.method === "GET" && area === "login") return json({ role: await this.who(request) || null, ready: !!this.meta("password:owner") });
+    if (request.method !== "POST") throw new Bad("Not found.", 404);
+    if (area === "logout") {
+      const token = /login=([0-9a-f]{64})/.exec(request.headers.get("cookie") || "")?.[1];
+      if (token) this.run("DELETE FROM logins WHERE hash=?", await sha256(token));
+      return json({ ok: true }, { headers: { "set-cookie": "login=; Path=/api; Max-Age=0; HttpOnly; Secure; SameSite=Strict" } });
+    }
+    const from = request.headers.get("cf-connecting-ip") || "local", now = Date.now();
+    const recent = (this.fails.get(from) || []).filter((t) => now - t < 15 * 60000);
+    if (recent.length >= 8) throw new Bad("Too many wrong tries. Wait 15 minutes and try again.", 429);
+    this.fails.set(from, [...recent, now]); // counted first, so many tries at once can't slip past
+    const b = await this.body(request);
+    if (area === "setup") {
+      // Also the way back in if the owner forgets the password: the code lives only in the Cloudflare account.
+      if (!this.env.SETUP_CODE || this.env.SETUP_CODE.length < 12) throw new Bad("Add the SETUP_CODE secret in Cloudflare first, with at least 12 characters.", 503);
+      if (!sameText(String(b.code || ""), this.env.SETUP_CODE)) throw new Bad("That setup code isn't right.", 401);
+      this.checkPassword(b.owner); this.checkPassword(b.staff);
+      if (b.owner === b.staff) throw new Bad("Use two different passwords.");
+      await this.setPassword("staff", b.staff);
+      await this.setPassword("owner", b.owner);
+      this.fails.delete(from);
+      return this.login("owner");
+    }
+    for (const role of ["owner", "staff"]) {
+      const [salt, hash] = (this.meta("password:" + role) || ":").split(":");
+      if (salt && sameText(await hashPassword(String(b.password || "").slice(0, 100), salt, this.env.SETUP_CODE), hash)) { this.fails.delete(from); return this.login(role); }
+    }
+    throw new Bad("That password isn't right.", 401);
+  }
+
+  /* ---------- staff and owner ---------- */
+
+  async staff(request, area, idText, action) {
+    const role = await this.who(request);
+    if (!role) throw new Bad("Please log in.", 401);
+    const owner = () => { if (role !== "owner") throw new Bad("Only the owner can do this.", 403); };
+    const m = request.method, id = Number(idText);
+
+    if (m === "GET" && area === "state") return json(this.board());
+    if (m === "GET" && area === "live") return this.connect(request, "staff", this.board());
+
+    if (m === "POST" && area === "orders") {
+      const b = await this.body(request), from = { cooking: "new", rejected: "new", served: "cooking" }[b.status];
+      if (!from) throw new Bad("Bad request.");
+      const o = this.row("SELECT o.status, b.table_id FROM orders o JOIN bills b ON b.id=o.bill_id WHERE o.id=?", idText);
+      if (!o) throw new Bad("That order is gone.", 404);
+      if (o.status === from) {
+        const now = Date.now();
+        this.run("UPDATE orders SET status=?, reason=?, accepted_at=COALESCE(?,accepted_at), served_at=COALESCE(?,served_at) WHERE id=?",
+          b.status, b.status === "rejected" ? text(b.reason, "The reason", 120) : "", b.status === "cooking" ? now : null, b.status === "served" ? now : null, idText);
+        this.changed(o.table_id);
+      }
+      return json({ ok: true });
+    }
+    if (m === "POST" && area === "lines") { // taken off the bill, but kept in the records
+      const l = this.row("SELECT b.table_id FROM lines l JOIN orders o ON o.id=l.order_id JOIN bills b ON b.id=o.bill_id WHERE l.id=? AND b.closed_at IS NULL", id);
+      if (!l) throw new Bad("That bill is already closed.", 409);
+      this.run("UPDATE lines SET removed=1 WHERE id=?", id);
+      this.changed(l.table_id);
+      return json({ ok: true });
+    }
+    if (m === "POST" && area === "calls") { this.run("DELETE FROM calls WHERE table_id=?", id); this.changed(id); return json({ ok: true }); }
+    if (m === "POST" && area === "open") { this.setMeta("closed", (await this.body(request)).open ? 0 : 1); this.menuChanged(); return json({ ok: true }); }
+
+    if (m === "POST" && area === "tables" && action) {
+      const table = this.row("SELECT id,name FROM tables WHERE id=?", id);
+      if (!table) throw new Bad("No such table.", 404);
+      if (action === "orders") { this.placeOrder(table, await this.body(request), "cooking"); return json({ ok: true }); }
+      if (action === "close") {
+        const { method } = await this.body(request);
+        if (!["cash", "qr", "card"].includes(method)) throw new Bad("Choose how they paid.");
+        const bill = this.row("SELECT id FROM bills WHERE table_id=? AND closed_at IS NULL", id);
+        if (!bill) throw new Bad("That bill is already closed.", 409);
+        const orders = this.ordersWhere("b.id=?", bill.id);
+        if (orders.some((o) => o.status === "new")) throw new Bad("Accept or reject this table's new orders first.", 409);
+        const total = due(orders);
+        this.ctx.storage.transactionSync(() => {
+          const number = total ? (this.row("SELECT MAX(number) AS n FROM bills").n || 0) + 1 : null; // empty bills get no number
+          this.run("UPDATE bills SET closed_at=?, total=?, method=?, number=? WHERE id=?", Date.now(), total, method, number, bill.id);
+          this.run("UPDATE orders SET status='served', served_at=COALESCE(served_at,?) WHERE bill_id=? AND status='cooking'", Date.now(), bill.id);
+          this.run("DELETE FROM calls WHERE table_id=?", id);
+        });
+        this.changed(id);
+        return json(this.invoice(bill.id));
+      }
+      owner();
+      if (action === "rename") this.run("UPDATE tables SET name=? WHERE id=?", text((await this.body(request)).name, "The table name", 30), id);
+      else if (action === "newcode") this.run("UPDATE tables SET token=? WHERE id=?", randomHex(9), id);
+      else if (action === "remove") {
+        if (this.row("SELECT 1 AS x FROM bills WHERE table_id=? AND closed_at IS NULL", id)) throw new Bad("Close this table's bill first.", 409);
+        this.run("DELETE FROM tables WHERE id=?", id); this.run("DELETE FROM calls WHERE table_id=?", id);
+      } else throw new Bad("Not found.", 404);
+      this.changed(id);
+      return json({ ok: true });
+    }
+    if (m === "POST" && area === "tables") { owner(); this.run("INSERT INTO tables (name,token) VALUES (?,?)", text((await this.body(request)).name, "The table name", 30), randomHex(9)); this.changed(); return json({ ok: true }); }
+
+    if (m === "POST" && area === "items" && action === "available") { this.run("UPDATE items SET available=? WHERE id=?", (await this.body(request)).available ? 1 : 0, id); this.menuChanged(); return json({ ok: true }); }
+    if (area === "items" && m === "POST") {
+      owner();
+      const b = await this.body(request), name = text(b.name, "The name", 60), category = text(b.category, "The section", 40);
+      if (!Number.isInteger(b.price) || b.price < 0 || b.price > 1000000) throw new Bad("The price must be a whole number.");
+      const kind = ["v", "e", "n"].includes(b.kind) ? b.kind : "", about = String(b.description || "").trim().slice(0, 120);
+      if (idText) this.run("UPDATE items SET category=?,name=?,price=?,kind=?,description=? WHERE id=?", category, name, b.price, kind, about, id);
+      else { // goes after the last dish of its section
+        const at = this.row("SELECT MAX(sort) AS s FROM items WHERE category=?", category).s ?? this.row("SELECT MAX(sort)+1 AS s FROM items").s ?? 0;
+        this.run("INSERT INTO items (category,name,price,kind,description,sort) VALUES (?,?,?,?,?,?)", category, name, b.price, kind, about, at);
+      }
+      this.menuChanged();
+      return json({ ok: true });
+    }
+    if (area === "items" && m === "DELETE") { owner(); this.run("DELETE FROM items WHERE id=?", id); this.run("DELETE FROM photos WHERE item_id=?", id); this.menuChanged(); return json({ ok: true }); }
+    if (area === "photos" && m === "PUT") {
+      owner();
+      const data = new Uint8Array(await request.arrayBuffer());
+      if (data.length > 400000 || data[0] !== 0xff || data[1] !== 0xd8) throw new Bad("That photo didn't work. Try another one.");
+      if (!this.row("SELECT 1 AS x FROM items WHERE id=?", id)) throw new Bad("No such dish.", 404);
+      this.run("INSERT INTO photos VALUES (?,?) ON CONFLICT(item_id) DO UPDATE SET data=excluded.data", id, data);
+      this.run("UPDATE items SET photo=? WHERE id=?", Date.now(), id);
+      this.menuChanged();
+      return json({ ok: true });
+    }
+
+    if (m === "GET" && area === "invoice") return json(this.invoice(id));
+    if (m === "GET" && area === "sales") { owner(); return json(this.sales()); }
+    if (m === "GET" && area === "export") { owner(); return this.csv(); }
+    if (m === "POST" && area === "password") {
+      owner();
+      const b = await this.body(request);
+      if (!["owner", "staff"].includes(b.role)) throw new Bad("Bad request.");
+      await this.setPassword(b.role, b.password);
+      if (b.role === "staff") for (const ws of this.ctx.getWebSockets("staff")) ws.close(4001, "Log in again");
+      return b.role === "owner" ? this.login("owner") : json({ ok: true });
+    }
+    throw new Bad("Not found.", 404);
+  }
+
+  sales() {
+    const since = midnight() - 29 * DAY, day = `date((closed_at+${NPT})/1000,'unixepoch')`, hour = `CAST(strftime('%H',(o.created_at+${NPT})/1000,'unixepoch') AS INTEGER)`;
+    return {
+      days: this.rows(`SELECT ${day} AS day, COUNT(*) AS bills, SUM(total) AS total FROM bills WHERE closed_at>=? AND total>0 GROUP BY day ORDER BY day DESC`, since),
+      methods: this.rows("SELECT method, COUNT(*) AS bills, SUM(total) AS total FROM bills WHERE closed_at>=? AND total>0 GROUP BY method ORDER BY total DESC", midnight()),
+      top: this.rows(`SELECT l.name, SUM(l.qty) AS qty, SUM(l.qty*l.price) AS total FROM bills b JOIN orders o ON o.bill_id=b.id JOIN lines l ON l.order_id=o.id
+        WHERE b.closed_at>=? AND l.removed=0 AND o.status IN ('cooking','served') GROUP BY l.name ORDER BY qty DESC LIMIT 12`, since),
+      hours: this.rows(`SELECT ${hour} AS hour, COUNT(*) AS orders FROM orders o WHERE o.created_at>=? AND o.status<>'rejected' GROUP BY hour ORDER BY hour`, since),
+      bills: this.rows("SELECT id,number,table_name AS \"table\",closed_at AS at,total,method FROM bills WHERE closed_at>=? AND total>0 ORDER BY closed_at DESC LIMIT 100", since),
+    };
+  }
+  csv() {
+    const cell = (v) => { const s = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"`; }; // stops spreadsheet formulas
+    const rows = this.rows(`SELECT b.number, datetime((b.closed_at+${NPT})/1000,'unixepoch') AS closed, b.table_name, b.method, l.name, l.qty, l.price, l.qty*l.price AS total
+      FROM bills b JOIN orders o ON o.bill_id=b.id JOIN lines l ON l.order_id=o.id WHERE b.closed_at IS NOT NULL AND l.removed=0 AND o.status IN ('cooking','served') ORDER BY b.number, l.id`);
+    const out = [["Bill", "Closed (Nepal time)", "Table", "Paid by", "Item", "Quantity", "Price", "Total"], ...rows.map((r) => Object.values(r))];
+    return new Response("\ufeff" + out.map((r) => r.map(cell).join(",")).join("\r\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="sales.csv"', "cache-control": "no-store" } });
+  }
+}
+
+// Only accepted food counts towards a bill.
+const due = (orders) => orders.filter((o) => o.status === "cooking" || o.status === "served").reduce((s, o) => s + o.lines.reduce((t, l) => t + l.price * l.qty, 0), 0);

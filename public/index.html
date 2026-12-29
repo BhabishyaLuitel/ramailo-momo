@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0d0606">
+<title>Menu</title><link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="hero"><img src="/scene.svg" alt="A momo shop at night, with steam rising from the baskets"><div><h1 id="name">Menu</h1><p id="where"></p></div></header>
+<div class="bad" id="off" hidden>Not connected. Trying again…</div><div class="bad" id="shut" hidden>The kitchen isn't taking orders right now. You can still look at the menu.</div>
+<main class="page">
+  <section class="scan" id="scan" hidden>
+    <div class="camera" id="camera" hidden><video id="video" playsinline muted></video></div>
+    <h2>Scan the code on your table</h2><p class="soft" id="help">Then you can order from your phone.</p>
+    <button class="main big wide" id="go">Scan table code</button><button class="wide" id="look">Just look at the menu</button>
+  </section>
+  <div id="shop" hidden>
+    <div class="finder"><div class="row"><input class="grow" id="find" type="search" placeholder="Search dishes" aria-label="Search dishes"><label class="toggle"><input type="checkbox" id="veg">Veg only</label></div><div class="tiles" id="tiles"></div></div>
+    <div id="menu"></div>
+  </div>
+</main>
+<div class="bar" id="bar" hidden><div class="row"><button class="help" id="help2">Call staff</button><button id="myBill">My bill</button><button class="main" id="order" disabled>Add dishes</button></div></div>
+<dialog id="sheet"></dialog>
+<script type="module" src="/guest.js"></script>
+</body>
+</html>

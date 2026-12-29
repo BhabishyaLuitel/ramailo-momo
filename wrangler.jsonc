@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ramailo-momo",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  "observability": { "enabled": true },
+  "vars": { "RESTAURANT_NAME": "Ramailo Momo" },
+  "durable_objects": { "bindings": [{ "name": "RESTAURANT", "class_name": "Restaurant" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Restaurant"] }]
+}
