@@ -31,7 +31,7 @@ function apply(e, at) {
     if (lines.length) orders.set(e.id, { id: e.id, table: e.t, at, note: String(e.n || "").slice(0, 200), lines, status: "new" });
   } else if (e.k === "status") {
     const o = orders.get(e.id);
-    if (o?.status === "new" && ["accepted", "rejected"].includes(e.s)) o.status = e.s;
+    if (o?.status === "new" && ["accepted", "rejected"].includes(e.s)) { o.status = e.s; o.reason = String(e.r || "").slice(0, 120); }
   } else if (e.k === "solved" && Array.isArray(e.ids)) {
     const paid = e.ids.map((id) => orders.get(id)).filter((o) => o?.status === "accepted" && o.table === e.t);
     if (!paid.length) return;

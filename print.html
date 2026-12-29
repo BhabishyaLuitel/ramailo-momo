@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Table codes, Ramailo Momo</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&display=swap" rel="stylesheet">
+<style>
+body { font: 16px/1.4 system-ui, sans-serif; margin: 16px; color: #1a1010; background: #fff; }
+button { font: inherit; font-weight: 600; padding: 12px 20px; border: 0; border-radius: 12px; background: #d3201f; color: #fff; margin-bottom: 16px; }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+div { border: 3px solid #d3201f; border-radius: 18px; padding: 14px; text-align: center; break-inside: avoid; }
+h1, h2 { font-family: "Baloo 2", sans-serif; margin: 0; line-height: 1.1; } h1 { font-size: 1.3rem; color: #d3201f; } h2 { font-size: 1.9rem; }
+svg { width: 100%; max-width: 230px; height: auto; } p { margin: 0; }
+@media print { button { display: none; } body { margin: 0; } }
+</style></head><body><button onclick="print()">Print</button><main id="m"></main>
+<script src="qrcode.js"></script><script type="module">
+import { TABLES } from "./live.js";
+document.getElementById("m").innerHTML = TABLES.map((t, i) => { const q = qrcode(0, "M"); q.addData(new URL("./?t=" + (i + 1), location.href).href, "Byte"); q.make();
+  return `<div><h1>Ramailo Momo</h1>${q.createSvgTag({ cellSize: 4, margin: 16, scalable: true })}<h2>${t}</h2><p>Scan to see the menu and order</p></div>`; }).join("");
+</script></body></html>

@@ -14,8 +14,14 @@
 <header class="hero"><h1>Ramailo Momo</h1><p id="where">Welcome</p></header>
 <div class="off" id="off" hidden>Connecting…</div>
 <main class="customer">
-  <section id="choose" hidden><h2 style="padding-top:20px">Where are you sitting?</h2><div class="pick" id="pick"></div></section>
-  <div class="cats" id="cats"></div><div class="menu" id="menu"></div>
+  <section id="choose" hidden>
+    <div class="scan" id="scan" hidden><video id="video" playsinline muted></video></div>
+    <h2 id="scanTitle">Scan the code on your table</h2>
+    <p class="soft" id="scanHelp">Then you can see the menu and order from here.</p>
+    <button class="gold" id="scanGo">Scan table code</button>
+    <details><summary>Can't scan? Choose your table</summary><div class="pick" id="pick"></div></details>
+  </section>
+  <div class="cats" id="cats" hidden></div><div class="menu" id="menu" hidden></div>
 </main>
 <div class="bar" id="bar" hidden><div class="row"><button id="openBill">My bill</button><button id="openCart" class="gold" disabled>Choose items</button></div></div>
 <dialog class="sheet" id="box"></dialog>
@@ -41,9 +47,8 @@ function bar() {
 }
 function setTable(t) {
   table = t;
-  $("where").textContent = t || "Welcome"; $("choose").hidden = !!t; $("bar").hidden = !t;
+  $("where").textContent = t || "Welcome"; $("choose").hidden = !!t; $("bar").hidden = $("menu").hidden = $("cats").hidden = !t;
   $("menu").replaceChildren(...menuList(menu, cart, bar, true)); if (t) bar();
-  $("menu").querySelectorAll(".qty").forEach((q) => { q.hidden = !t; });
 }
 $("pick").replaceChildren(...TABLES.map((t) => h("button", { onclick: () => { setTable(t); scrollTo(0, 0); } }, t)));
 $("cats").replaceChildren(...[...new Set(menu.map((i) => i.category))].map((c, n) => h("button", { onclick: () => $("c" + n).scrollIntoView() }, c)));
@@ -65,17 +70,50 @@ function bill() {
   const list = [...orders.values()].filter((o) => o.table === table && (openOrders(table).includes(o) || (o.status === "rejected" && mine.has(o.id))));
   const sending = [...mine].some((id) => !orders.has(id));
   open("bill", h("h2", {}, "My bill"),
-    ...(list.length ? list.map((o) => h("div", { style: "margin-top:10px" }, h("div", { class: "tag " + o.status }, STATUS[o.status]), h("ul", { class: "lines" }, o.lines.map((l) => line(l)))))
+    ...(list.length ? list.map((o) => h("div", { style: "margin-top:10px" }, h("div", { class: "tag " + o.status }, o.status === "rejected" && o.reason ? "Not accepted: " + o.reason : STATUS[o.status]), h("ul", { class: "lines" }, o.lines.map((l) => line(l)))))
       : [h("p", { class: "soft", style: "margin:10px 0" }, sending ? "Sending your order…" : "Nothing ordered yet.")]),
     total("Total so far", due()), h("button", { style: "width:100%", onclick: close }, "Back to menu"));
 }
 $("openBill").onclick = bill;
 
+// Scanning the table's code inside the page. The phone's own camera app works too.
+let stream;
+const stop = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; $("scan").hidden = true; $("scanGo").hidden = false; };
+const tableIn = (text) => { try { return TABLES[new URL(text).searchParams.get("t") - 1]; } catch { return undefined; } };
+async function reader() {
+  if ("BarcodeDetector" in globalThis && (await BarcodeDetector.getSupportedFormats().catch(() => [])).includes("qr_code")) {
+    const d = new BarcodeDetector({ formats: ["qr_code"] });
+    return async (v) => (await d.detect(v).catch(() => []))[0]?.rawValue;
+  }
+  if (!globalThis.jsQR) await new Promise((ok, no) => document.head.append(Object.assign(document.createElement("script"), { src: "jsqr.js", onload: ok, onerror: no })));
+  const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true });
+  return async (v) => { const k = Math.min(1, 640 / v.videoWidth); c.width = v.videoWidth * k; c.height = v.videoHeight * k; x.drawImage(v, 0, 0, c.width, c.height); return jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height)?.data; };
+}
+$("scanGo").onclick = async () => {
+  $("scanGo").disabled = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    const v = $("video"), read = await reader();
+    v.srcObject = stream; $("scan").hidden = false; $("scanGo").hidden = true; await v.play();
+    $("scanHelp").textContent = "Point the camera at the code.";
+    while (stream) {
+      const text = v.videoWidth ? await read(v) : null;
+      if (text) {
+        const t = tableIn(text);
+        if (t) { stop(); navigator.vibrate?.(80); setTable(t); scrollTo(0, 0); say("You're at " + t); return; }
+        $("scanHelp").textContent = "That isn't one of our table codes.";
+      }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  } catch { stop(); $("scanHelp").textContent = "The camera didn't open. Allow it and try again, or choose your table below."; }
+  finally { $("scanGo").disabled = false; }
+};
+
 setTable(table);
 listen((e, live) => {
   if (!table) return;
   bar();
-  if (live && e.k === "status" && mine.has(e.id)) say(e.s === "accepted" ? "Your order is accepted. The kitchen is on it!" : "The staff couldn't accept your order.");
+  if (live && e.k === "status" && mine.has(e.id)) say(e.s === "accepted" ? "Your order is accepted. The kitchen is on it!" : "Sorry, we can't make this order" + (orders.get(e.id)?.reason ? ": " + orders.get(e.id).reason : "."));
   const v = invoices.at(-1);
   if (live && e.k === "solved" && v?.ids === e.ids && v.ids.some((id) => mine.has(id)))
     open("invoice", invoice(v), h("div", { style: "height:14px" }), h("button", { class: "gold", style: "width:100%", onclick: close }, "Done"));
