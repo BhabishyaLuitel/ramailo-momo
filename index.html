@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<title>Ramailo Momo</title>
+</head>
+<body>
+<header class="hero"><h1>Ramailo Momo</h1><p id="where">Welcome</p></header>
+<div class="off" id="off" hidden>Connecting…</div>
+<main class="customer">
+  <section id="choose" hidden><h2 style="padding-top:20px">Where are you sitting?</h2><div class="pick" id="pick"></div></section>
+  <div class="cats" id="cats"></div><div class="menu" id="menu"></div>
+</main>
+<div class="bar" id="bar" hidden><div class="row"><button id="openBill">My bill</button><button id="openCart" class="gold" disabled>Choose items</button></div></div>
+<dialog class="sheet" id="box"></dialog>
+<script type="module">
+import { $, h, rs, say, menuList, cartTotal, newId } from "./common.js";
+import { TABLES, menu, orders, invoices, send, listen, openOrders, sum } from "./live.js";
+import { invoice, line, total } from "./invoice.js";
+
+const mem = (k, v) => { try { return v === undefined ? JSON.parse(sessionStorage.getItem(k)) : sessionStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+let table = TABLES[new URLSearchParams(location.search).get("t") - 1], showing = null;
+const cart = new Map(), mine = new Set(mem("mine") || []);
+const STATUS = { new: "Waiting for staff", accepted: "Accepted, being prepared", rejected: "Not accepted. Please ask the staff." };
+const close = () => { showing = null; $("box").close(); };
+const open = (what, ...kids) => { showing = what; $("box").replaceChildren(...kids); if (!$("box").open) $("box").showModal(); };
+$("box").addEventListener("close", () => { showing = null; });
+
+// Only accepted food is on the bill.
+const due = () => openOrders(table).filter((o) => o.status === "accepted").reduce((s, o) => s + sum(o.lines), 0);
+function bar() {
+  const n = [...cart.values()].reduce((a, b) => a + b, 0);
+  $("openCart").disabled = !n; $("openCart").textContent = n ? `Order ${n} · ${rs(cartTotal(menu, cart))}` : "Choose items";
+  $("openBill").textContent = due() ? "Bill " + rs(due()) : "My bill";
+}
+function setTable(t) {
+  table = t;
+  $("where").textContent = t || "Welcome"; $("choose").hidden = !!t; $("bar").hidden = !t;
+  $("menu").replaceChildren(...menuList(menu, cart, bar, true)); if (t) bar();
+  $("menu").querySelectorAll(".qty").forEach((q) => { q.hidden = !t; });
+}
+$("pick").replaceChildren(...TABLES.map((t) => h("button", { onclick: () => { setTable(t); scrollTo(0, 0); } }, t)));
+$("cats").replaceChildren(...[...new Set(menu.map((i) => i.category))].map((c, n) => h("button", { onclick: () => $("c" + n).scrollIntoView() }, c)));
+
+$("openCart").onclick = () => {
+  const items = menu.filter((i) => cart.has(i.id)).map((i) => ({ ...i, qty: cart.get(i.id) })), id = newId().slice(0, 12);
+  const note = h("input", { maxlength: 200, placeholder: "Less spicy, no onion…" });
+  const go = h("button", { class: "grow gold", onclick: async () => {
+    go.disabled = true; go.textContent = "Sending…";
+    try {
+      await send({ k: "order", id, t: table, l: items.map((i) => [i.id, i.qty]), n: note.value.trim() });
+      mine.add(id); mem("mine", [...mine]); cart.clear(); setTable(table); bill();
+    } catch (e) { say(e.message); go.disabled = false; go.textContent = "Send order"; }
+  } }, "Send order");
+  open("cart", h("h2", {}, "Your order"), h("ul", { class: "lines" }, items.map((l) => line(l))), h("label", {}, "Note for the kitchen (optional)", note),
+    total("This order", cartTotal(menu, cart)), h("div", { class: "row" }, h("button", { class: "grow", onclick: close }, "Back"), go));
+};
+function bill() {
+  const list = [...orders.values()].filter((o) => o.table === table && (openOrders(table).includes(o) || (o.status === "rejected" && mine.has(o.id))));
+  const sending = [...mine].some((id) => !orders.has(id));
+  open("bill", h("h2", {}, "My bill"),
+    ...(list.length ? list.map((o) => h("div", { style: "margin-top:10px" }, h("div", { class: "tag " + o.status }, STATUS[o.status]), h("ul", { class: "lines" }, o.lines.map((l) => line(l)))))
+      : [h("p", { class: "soft", style: "margin:10px 0" }, sending ? "Sending your order…" : "Nothing ordered yet.")]),
+    total("Total so far", due()), h("button", { style: "width:100%", onclick: close }, "Back to menu"));
+}
+$("openBill").onclick = bill;
+
+setTable(table);
+listen((e, live) => {
+  if (!table) return;
+  bar();
+  if (live && e.k === "status" && mine.has(e.id)) say(e.s === "accepted" ? "Your order is accepted. The kitchen is on it!" : "The staff couldn't accept your order.");
+  const v = invoices.at(-1);
+  if (live && e.k === "solved" && v?.ids === e.ids && v.ids.some((id) => mine.has(id)))
+    open("invoice", invoice(v), h("div", { style: "height:14px" }), h("button", { class: "gold", style: "width:100%", onclick: close }, "Done"));
+  else if (showing === "bill") bill();
+}, (ok) => { $("off").hidden = ok; });
+</script>
+</body>
+</html>
