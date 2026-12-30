@@ -1,0 +1,66 @@
+# Ramailo Momo design
+
+## How it fits together
+
+```
+Guest's phone ----\
+Counter laptop ----+-- Cloudflare Worker -- Durable Object (menu, photos, orders, bills)
+Owner's phone ----/
+```
+
+A guest’s order goes to the server, which shows it on the laptop and the owner’s phone together. When someone presses Accept or Paid, the guest’s phone changes too.
+
+## Technical reference
+
+One Cloudflare Durable Object holds the restaurant’s data and its live connections, so every screen changes at the same moment and two staff can’t close the same bill twice.
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| Pages | Plain HTML, CSS and JavaScript | Opens quickly on slow phones, nothing to build |
+| Server | Cloudflare Worker | Free to start, no computer to look after |
+| Data | SQLite inside the Durable Object | Can be [restored to any point in the last 30 days](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) |
+| Live updates | WebSockets, with a check every 6 seconds if the network blocks them | Orders appear at once |
+| Passwords | Hashed, 600,000 rounds, with a secret kept outside the data | Follows [OWASP’s advice](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) |
+
+**Data kept:** dishes, photos, tables, bills, orders, the lines on each order, staff calls and logins. Lines taken off a bill are kept and marked, so the owner’s records stay honest.
+
+**Free limits:** Cloudflare’s free plan allows [100,000 requests a day](https://developers.cloudflare.com/durable-objects/platform/pricing/), and past a limit it stops working until the next reset at 5:45 am Nepal time.
+
+**Growing:** a second restaurant gets its own Durable Object with its own data, so one busy place can’t slow another. That needs a small change to choose the restaurant from the web address.
+
+**Tests:** `npm test` checks setup, permissions, ordering, billing, bad orders, live updates and password guessing.
+
+## What was decided, and why
+
+- **A website, not an Android app.** Guests install nothing, and staff can add the page to their home screen.
+- **No WhatsApp.** The first demo used it, and it was too much hassle.
+- **Guests scan, staff don't.** Each code belongs to one table. The plain address asks the guest to scan.
+- **Staff accept every order.** This stops joke orders and orders the kitchen can't make.
+- **Four cabins: 11, 12, 13 and 14.** Each seats 4 to 8 people. Other tables are added in the app.
+- **Black, red and maroon with gold, and many pictures.** The owner asked for more pictures and a scene. The drawings are placeholders until there are real photos.
+- **Membership waits.** It will always be optional.
+
+## Plan and risks
+
+It succeeds if there is no forgotten order and no wrong bill for a full week, and the staff want to keep it.
+
+1. **Set up:** put it online and choose the passwords.
+2. **Prepare:** check the menu, add photos of the best sellers and print the cards.
+3. **Trial:** use all four cabins for three days, with paper as a backup.
+4. **Launch:** fix what the trial shows, then add the other tables.
+
+| Risk | What to do |
+| --- | --- |
+| The internet or power goes | Paper pad, and a phone with mobile data as a second staff screen |
+| The laptop is closed or asleep | Keep a phone logged in too; both ring |
+| Older guests don’t want to scan | Staff add their order from **Tables** |
+| Someone orders as a joke | Nothing is cooked or charged until staff accept it |
+| The bill is mistaken for a tax invoice | Every bill says it is an order summary |
+
+### Tax bills
+
+This app is not approved billing software. One Nepali guide, citing the tax office’s own FAQ, says a restaurant that bills by computer [needs its tax office’s approval and listed software](https://bhojanx.com/blog/ird-billing-nepal-guide), even below the turnover limit for compulsory e-billing. Ask the restaurant’s accountant or tax office before using these bills as official ones.
+
+### Guests’ privacy
+
+The app asks guests for no name, phone number or login. Nepal’s Privacy Act [needs a person’s consent before collecting personal data](https://nitipartners.com/case/nepal-data-protection-law/), so membership must ask clearly first.

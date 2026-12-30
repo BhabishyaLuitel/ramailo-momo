@@ -1,7 +1,7 @@
 // Runs against a real local copy of the server: npm test
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,11 +18,14 @@ async function call(path, { method = "GET", data, cookie, origin = base } = {}) 
 const post = (path, data, cookie) => call(path, { method: "POST", data: data || {}, cookie });
 
 before(async () => {
-  server = spawn("npx", ["wrangler", "dev", "--port", port, "--persist-to", dir, "--var", "SETUP_CODE:setup-code-123"], { stdio: "ignore", detached: true });
+  server = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--port", port, "--persist-to", dir, "--var", "SETUP_CODE:setup-code-123"], { stdio: "ignore", detached: process.platform !== "win32" });
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + "/api/menu")).ok) return; } catch {} await new Promise((r) => setTimeout(r, 500)); }
   throw new Error("server did not start");
 });
-after(() => { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"]); else process.kill(-server.pid);
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+});
 
 test("setup needs the code, works once, and the two logins differ", async () => {
   assert.equal((await post("setup", { code: "wrong-code-1", owner: "owner-pass", staff: "staff-pass" })).status, 401);

@@ -139,6 +139,7 @@ export class Restaurant extends DurableObject {
     const orders = this.ordersWhere("b.closed_at IS NULL AND o.status<>'rejected'");
     const calls = new Map(this.rows("SELECT table_id, what FROM calls").map((c) => [c.table_id, c.what]));
     return { name: this.env.RESTAURANT_NAME, open: this.meta("closed") !== "1", menu: Number(this.meta("menu") || 0),
+      address: this.env.SHOW_ADDRESS || null, // only set by npm run show
       tables: this.rows("SELECT id,name,token FROM tables ORDER BY id").map((t) => {
         const mine = orders.filter((o) => o.tableId === t.id);
         return { ...t, call: calls.get(t.id) || null, orders: mine, total: due(mine) };
