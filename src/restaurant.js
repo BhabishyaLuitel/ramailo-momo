@@ -27,6 +27,9 @@ const MIGRATIONS = [`
   CREATE TABLE calls (table_id INTEGER PRIMARY KEY, what TEXT NOT NULL, at INTEGER NOT NULL);
   CREATE TABLE logins (hash TEXT PRIMARY KEY, role TEXT NOT NULL, expires INTEGER NOT NULL);
   CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+`, `
+  CREATE TABLE ratings (bill_id INTEGER NOT NULL, item_id INTEGER NOT NULL, stars INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (bill_id, item_id));
+  CREATE INDEX ratings_item ON ratings(item_id);
 `];
 
 class Bad extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
@@ -113,9 +116,16 @@ export class Restaurant extends DurableObject {
   /* ---------- reading ---------- */
 
   publicMenu() {
-    return { name: this.env.RESTAURANT_NAME, open: this.meta("closed") !== "1", version: Number(this.meta("menu") || 0),
+    return { name: this.env.RESTAURANT_NAME, open: this.meta("closed") !== "1", version: Number(this.meta("menu") || 0), popular: this.popular(), ratings: this.ratings(),
       items: this.rows("SELECT id,category,name,price,kind,description,available,photo FROM items ORDER BY sort,id") };
   }
+  // What guests really ordered in the last 30 days, most first. Empty until there are paid bills.
+  popular() {
+    return this.rows(`SELECT l.item_id AS id FROM bills b JOIN orders o ON o.bill_id=b.id JOIN lines l ON l.order_id=o.id
+      WHERE b.closed_at>=? AND l.removed=0 AND o.status IN ('cooking','served') GROUP BY l.item_id ORDER BY SUM(l.qty) DESC, l.item_id LIMIT 20`, midnight() - 29 * DAY).map((r) => r.id);
+  }
+  // Stars from our own guests: [item id, how many, sum of stars]. The pages decide how many are enough to show.
+  ratings() { return this.rows("SELECT item_id AS id, COUNT(*) AS n, SUM(stars) AS stars FROM ratings GROUP BY item_id").map((r) => [r.id, r.n, r.stars]); }
   photo(id) {
     const p = this.row("SELECT data FROM photos WHERE item_id=?", id);
     if (!p) throw new Bad("Not found.", 404);
@@ -139,6 +149,7 @@ export class Restaurant extends DurableObject {
     const orders = this.ordersWhere("b.closed_at IS NULL AND o.status<>'rejected'");
     const calls = new Map(this.rows("SELECT table_id, what FROM calls").map((c) => [c.table_id, c.what]));
     return { name: this.env.RESTAURANT_NAME, open: this.meta("closed") !== "1", menu: Number(this.meta("menu") || 0),
+      address: this.env.SHOW_ADDRESS || null, // only set by npm run show
       tables: this.rows("SELECT id,name,token FROM tables ORDER BY id").map((t) => {
         const mine = orders.filter((o) => o.tableId === t.id);
         return { ...t, call: calls.get(t.id) || null, orders: mine, total: due(mine) };
@@ -148,8 +159,8 @@ export class Restaurant extends DurableObject {
   invoice(billId) {
     const b = this.row("SELECT id,number,table_name AS \"table\",closed_at AS at,total,method FROM bills WHERE id=? AND closed_at IS NOT NULL", billId);
     if (!b) throw new Bad("That bill isn't closed yet.", 404);
-    const lines = this.rows(`SELECT l.name,l.price,SUM(l.qty) AS qty FROM lines l JOIN orders o ON o.id=l.order_id
-      WHERE o.bill_id=? AND l.removed=0 AND o.status IN ('cooking','served') GROUP BY l.name,l.price ORDER BY MIN(l.id)`, billId);
+    const lines = this.rows(`SELECT l.item_id AS id,l.name,l.price,SUM(l.qty) AS qty FROM lines l JOIN orders o ON o.id=l.order_id
+      WHERE o.bill_id=? AND l.removed=0 AND o.status IN ('cooking','served') GROUP BY l.item_id,l.name,l.price ORDER BY MIN(l.id)`, billId);
     return { name: this.env.RESTAURANT_NAME, ...b, lines };
   }
 
@@ -171,6 +182,15 @@ export class Restaurant extends DurableObject {
       if (this.meta("closed") === "1") throw new Bad("The kitchen isn't taking orders right now.", 409);
       this.placeOrder(table, await this.body(request), "new");
       return json(this.tableView(table.id));
+    }
+    if (request.method === "POST" && action === "rate") { // only for food this phone's bill really paid for, on the same day
+      const { order, item, stars } = await this.body(request);
+      if (typeof order !== "string" || !Number.isInteger(item) || !Number.isInteger(stars) || stars < 1 || stars > 5) throw new Bad("Choose 1 to 5 stars.");
+      const b = this.row(`SELECT b.id FROM orders o JOIN bills b ON b.id=o.bill_id WHERE o.id=? AND b.table_id=? AND b.closed_at>=?
+        AND EXISTS (SELECT 1 FROM lines l JOIN orders p ON p.id=l.order_id WHERE p.bill_id=b.id AND p.status='served' AND l.item_id=? AND l.removed=0)`, order, table.id, Date.now() - DAY, item);
+      if (!b) throw new Bad("You can rate a dish after paying for it.", 404);
+      this.run("INSERT INTO ratings VALUES (?,?,?,?) ON CONFLICT(bill_id,item_id) DO UPDATE SET stars=excluded.stars, at=excluded.at", b.id, item, stars, Date.now());
+      return json({ ok: true });
     }
     if (request.method === "POST" && action === "call") {
       const { what } = await this.body(request);

@@ -1,0 +1,35 @@
+// Ramailo Momo's menu, copied from the printed menu on 29 Dec 2026.
+// Each line: name, price in rupees, kind (v = veg, e = egg, n = non-veg, "" = not marked), short note.
+// Choices that share one price ("Pepsi / Dew / Slice") are separate lines, so the kitchen knows which one.
+const PAGES = {
+  "Special Jhol Momo": [["Chicken Tatto Jhol Momo", 170, "n", "Our signature, in fiery hot soup"], ["Buff Tatto Jhol Momo", 150, "n", "Our signature, in fiery hot soup"]],
+  "Classic Momo": [["Veg Steam Momo", 100, "v"], ["Veg Fried Momo", 130, "v"], ["Veg Kothey Momo", 130, "v"], ["Veg C-Momo", 150, "v", "Chilli momo"],
+    ["Buff Steam Momo", 110, "n"], ["Buff Fried Momo", 130, "n"], ["Buff Kothey Momo", 130, "n"], ["Buff C-Momo", 150, "n", "Chilli momo"],
+    ["Chicken Steam Momo", 130, "n"], ["Chicken Fried Momo", 150, "n"], ["Chicken Kothey Momo", 140, "n"], ["Chicken C-Momo", 170, "n", "Chilli momo"]],
+  "Chowmein": [["Veg Chowmein", 100, "v"], ["Chicken Chowmein", 130, "n"], ["Buff Chowmein", 130, "n"], ["Egg Chowmein", 130, "e"], ["Mix Chowmein", 200, "n"]],
+  "Thukpa": [["Veg Thukpa", 120, "v"], ["Chicken Thukpa", 150, "n"], ["Buff Thukpa", 150, "n"], ["Egg Thukpa", 150, "e"], ["Mix Thukpa", 200, "n"]],
+  "Keema / Dry Noodles": [["Chicken Keema Noodles", 190, "n"], ["Chicken Keema Noodles (Half)", 140, "n"], ["Buff Keema Noodles", 170, "n"], ["Buff Keema Noodles (Half)", 120, "n"]],
+  "Fried Rice": [["Veg Fried Rice", 150, "v"], ["Egg Fried Rice", 180, "e"], ["Chicken Fried Rice", 180, "n"], ["Buff Fried Rice", 180, "n"], ["Mixed Fried Rice", 220, "n"]],
+  "Khaja Set": [["Veg Khaja Set", 200, "v"], ["Chicken Khaja Set", 300, "n"], ["Buff Khaja Set", 300, "n"]],
+  "Pizza": [["Cheese Pizza (Small)", 350, "v"], ["Cheese Pizza (Large)", 650, "v"], ["Veg Pizza (Small)", 370, "v"], ["Veg Pizza (Large)", 680, "v"],
+    ["Mushroom Pizza (Small)", 390, "v"], ["Mushroom Pizza (Large)", 720, "v"], ["Chicken Pizza (Small)", 390, "n", "Best seller"], ["Chicken Pizza (Large)", 720, "n", "Best seller"],
+    ["Mix Pizza (Small)", 430, "n"], ["Mix Pizza (Large)", 750, "n"]],
+  "Burger": [["Veg Burger", 150, "v"], ["Veg Burger with Cheese", 180, "v"], ["Chicken Burger", 170, "n"], ["Chicken Burger with Cheese", 200, "n"]],
+  "Hot Dog & Corn Dog": [["Buff Hot Dog", 110, "n"], ["Chicken Hot Dog", 130, "n"], ["Buff Corn Dog", 110, "n"], ["Chicken Corn Dog", 120, "n"], ["Cheese Corn Dog", 160, "v"]],
+  "Veg Snacks": [["Wai Wai Sandheko", 100, "v"], ["Corn (Sweet / Boil / Fry)", 190, "v", "Say which one in the note"], ["Aalu Jeera", 160, "v"], ["Aalu Sandheko", 160, "v"],
+    ["Bhatmas Sandheko", 160, "v"], ["Badam Sandheko", 160, "v"], ["Chips Chilly", 180, "v"], ["Mushroom Chilly", 250, "v"], ["Kaju Fry", 400, "v"]],
+  "Non-Veg Snacks": [["Buff Chilly", 250, "n"], ["Buff Sekuwa", 250, "n"], ["Buff Sausage Chilly", 250, "n"], ["Chicken Sausage Chilly", 280, "n"], ["Chicken Sekuwa", 280, "n"], ["Chicken Chilly", 280, "n"],
+    ["Chicken Sandheko", 280, "n"], ["Chicken Choila", 280, "n"], ["Crispy Chicken", 280, "n", "Best seller"], ["Whole Grilled Chicken (per kg)", 800, "n", "The final price depends on the weight"]],
+  "Veg Stick": [["Aalu per Stick", 35, "v"], ["Aalu per Plate", 100, "v"], ["Mushroom per Stick", 35, "v"], ["Mushroom per Plate", 120, "v"], ["Tofu per Stick", 35, "v"], ["Finger Chips (French Fry)", 120, "v"]],
+  "Non-Veg Stick": [["Buff Sausage (per Stick)", 35, "n"], ["Buff Sausage (Plate, 6 pcs)", 200, "n"], ["Chicken Sausage (per Stick)", 45, "n"], ["Chicken Sausage (Plate, 6 pcs)", 250, "n"],
+    ["Chicken Drumstick / Lollipop (pc)", 60, "n"], ["Chicken Drumstick Plate (6 pcs)", 350, "n"], ["Chicken Leg Piece (pc)", 120, "n"], ["Chicken Leg Piece Plate (4 pcs)", 460, "n"]],
+  "Breakfast": [["Plain Toast", 60, "v"], ["Plain Omelette", 70, "e"], ["Egg Boil", 80, "e"], ["Egg Poach", 80, "e"], ["Toast with Butter", 90, "v"], ["Toast with Jam", 90, "v"]],
+  "Tea & Coffee": [["Black Tea", 20, "v"], ["Lemon Tea", 40, "v"], ["Milk Tea", 40, "v"], ["Hot Lemon", 60, "v"], ["Hot Lemon with Honey", 150, "v"], ["Black Coffee", 80, "v"], ["Milk Coffee", 120, "v"]],
+  "Cold Drinks": [["Mineral Water", 20, "v"], ["Rio", 30, "v"], ["Cold Lemon", 50, "v"], ["Pepsi", 70, "v"], ["Dew", 70, "v"], ["Slice", 70, "v"], ["Coke", 70, "v"], ["Fanta", 70, "v"], ["Sprite", 70, "v"], ["Red Bull", 120, "v"], ["Xtreme", 160, "v"]],
+  "Lassi": [["Plain Lassi", 100, "v"], ["Banana Lassi", 120, "v"], ["Mango Lassi", 150, "v"]],
+  "Tongba": [["Tongba", 300, ""]],
+  "Beer": [["Gorkha", 500, ""], ["Nepal Ice (Bottle)", 500, ""], ["Tuborg", 550, ""]],
+  "Wine (Bottle)": [["Big Master", 950, ""], ["Red Wine", 1600, ""], ["White Wine", 1600, ""]],
+  "Hukka": [["Lady Killer Hukka", 500, ""], ["Mint Hukka", 350, "", "Ask us for other flavours"]],
+};
+export const MENU = Object.entries(PAGES).flatMap(([category, items]) => items.map(([name, price, kind, description = ""]) => ({ category, name, price, kind, description })));

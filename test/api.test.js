@@ -1,7 +1,7 @@
 // Runs against a real local copy of the server: npm test
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,11 +18,14 @@ async function call(path, { method = "GET", data, cookie, origin = base } = {}) 
 const post = (path, data, cookie) => call(path, { method: "POST", data: data || {}, cookie });
 
 before(async () => {
-  server = spawn("npx", ["wrangler", "dev", "--port", port, "--persist-to", dir, "--var", "SETUP_CODE:setup-code-123"], { stdio: "ignore", detached: true });
+  server = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--port", port, "--persist-to", dir, "--var", "SETUP_CODE:setup-code-123"], { stdio: "ignore", detached: process.platform !== "win32" });
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + "/api/menu")).ok) return; } catch {} await new Promise((r) => setTimeout(r, 500)); }
   throw new Error("server did not start");
 });
-after(() => { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"]); else process.kill(-server.pid);
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+});
 
 test("setup needs the code, works once, and the two logins differ", async () => {
   assert.equal((await post("setup", { code: "wrong-code-1", owner: "owner-pass", staff: "staff-pass" })).status, 401);
@@ -65,10 +68,15 @@ test("an order goes from guest to paid bill", async () => {
   assert.equal(bill.total, 300); assert.equal(bill.number, 1);
   assert.equal((await call(`t/${t.token}/invoice/${one}`)).out.total, 300, "the guest gets the bill");
   assert.equal((await call(`t/${t.token}/invoice/${id()}`)).status, 404, "strangers don't");
+  const rate = (d, tk = t.token) => post(`t/${tk}/rate`, { order: one, item: momo.id, stars: 5, ...d });
+  assert.equal((await rate({ stars: 2 })).status, 200); assert.equal((await rate()).status, 200, "a guest can change their mind");
+  for (const [d, tk] of [[{ stars: 6 }], [{ stars: 4.5 }], [{ item: 99 }], [{ order: id() }], [{}, board.tables[0].token]]) assert.ok((await rate(d, tk)).status >= 400, "only paid dishes, from the right table: " + JSON.stringify(d));
+  assert.deepEqual((await call("menu")).out.ratings, [[momo.id, 1, 5]], "one rating for each dish on a bill");
   assert.equal((await call("t/" + t.token)).out.orders.length, 0, "the next guests start fresh");
   assert.equal((await post(`staff/tables/${t.id}/close`, { method: "cash" }, staff)).status, 409);
   const sales = (await call("staff/sales", { cookie: owner })).out;
   assert.equal(sales.days[0].total, 300); assert.equal(sales.methods[0].method, "qr");
+  assert.deepEqual((await call("menu")).out.popular, [momo.id, tea.id], "paid dishes become popular, most first; rejected ones don't count");
   assert.match((await call("staff/export", { cookie: owner })).out, /"Cabin 12","qr","Chicken Steam Momo","2","130","260"/);
 });
 test("bad orders are refused", async () => {

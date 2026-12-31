@@ -1,0 +1,1409 @@
+{
+ "steam-momo": {
+  "title": "Momo nepal",
+  "page": "https://commons.wikimedia.org/wiki/File:Momo_nepal.jpg",
+  "by": "Kushal Goyal",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "Real Nepal momo; filling not visible",
+  "steam": 2,
+  "food": [
+   0.53,
+   0.48,
+   0.75
+  ]
+ },
+ "fried-momo": {
+  "title": "Fried momos",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_momos.jpg",
+  "by": "Dhanwanthkurup",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Real fried momo; filling not visible",
+  "steam": 0
+ },
+ "kothey-momo": {
+  "title": "Kothey momo",
+  "page": "https://commons.wikimedia.org/wiki/File:Kothey_momo.JPG",
+  "by": "Kushal Goyal",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "Filling not visible",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.5,
+   0.85
+  ]
+ },
+ "c-momo": {
+  "title": "Chicken Chilli Momos",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_Chilli_Momos.JPG",
+  "by": "Vikramdewangan22889",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Source says chicken chilli momo",
+  "steam": 1,
+  "food": [
+   0.48,
+   0.4,
+   0.8
+  ]
+ },
+ "jhol-momo": {
+  "title": "Vegetables Momo streamed with Jhol achar - Bhatti Pasal 2024-11-26",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetables_Momo_streamed_with_Jhol_achar_-_Bhatti_Pasal_2024-11-26.jpg",
+  "by": "Andy Li",
+  "lic": "CC0",
+  "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Source says vegetable momo in jhol achar",
+  "steam": 3,
+  "food": [
+   0.49,
+   0.52,
+   0.6
+  ]
+ },
+ "thukpa": {
+  "title": "Thukpa, Manali, Himachal Pradesh",
+  "page": "https://commons.wikimedia.org/wiki/File:Thukpa,_Manali,_Himachal_Pradesh.JPG",
+  "by": "Amanbedi1",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Thukpa with meat pieces",
+  "steam": 3,
+  "food": [
+   0.48,
+   0.5,
+   0.75
+  ],
+  "meat": true
+ },
+ "chowmein": {
+  "title": "Chowmein from Himachal",
+  "page": "https://commons.wikimedia.org/wiki/File:Chowmein_from_Himachal.jpg",
+  "by": "Gannu03",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.45,
+   0.85
+  ]
+ },
+ "fried-rice": {
+  "title": "Veg fried rice 2",
+  "page": "https://commons.wikimedia.org/wiki/File:Veg_fried_rice_2.jpg",
+  "by": "Testmaskara",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Veg fried rice",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.5,
+   0.8
+  ]
+ },
+ "keema-noodles": {
+  "title": "Spicy keema dry noodles",
+  "page": "https://wordpress.org/photos/photo/3226588421/",
+  "by": "Anis",
+  "lic": "CC0",
+  "licUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "note": "Real keema noodles, made with minced meat",
+  "steam": 1,
+  "food": [
+   0.59,
+   0.38,
+   0.5
+  ]
+ },
+ "khaja-set": {
+  "title": "Traditional Newari Thali",
+  "page": "https://commons.wikimedia.org/wiki/File:Traditional_Newari_Thali.jpg",
+  "by": "Sherin",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Newari thali with beaten rice; includes a fried egg and a meat side",
+  "steam": 0,
+  "meat": true
+ },
+ "pizza": {
+  "title": "Eq it-na pizza-margherita sep2005 sml",
+  "page": "https://commons.wikimedia.org/wiki/File:Eq_it-na_pizza-margherita_sep2005_sml.jpg",
+  "by": "Valerio Capello at English Wikipedia",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "note": "Margherita",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.42,
+   0.85
+  ]
+ },
+ "veg-pizza": {
+  "title": "Vegetable pizza food",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetable_pizza_food.jpg",
+  "by": "Waran R Samay",
+  "lic": "CC BY 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by/4.0",
+  "note": "",
+  "steam": 1,
+  "food": [
+   0.48,
+   0.5,
+   0.85
+  ]
+ },
+ "mushroom-pizza": {
+  "title": "Mushroom pizza and beer",
+  "page": "https://commons.wikimedia.org/wiki/File:Mushroom_pizza_and_beer.jpg",
+  "by": "Luisfi",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "",
+  "steam": 1,
+  "food": [
+   0.47,
+   0.42,
+   0.8
+  ]
+ },
+ "hot-dog": {
+  "title": "Hotdog - Evan Swigart",
+  "page": "https://commons.wikimedia.org/wiki/File:Hotdog_-_Evan_Swigart.jpg",
+  "by": "Evan Swigart from Chicago, USA",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "Sausage meat not stated",
+  "steam": 0
+ },
+ "corn-dog": {
+  "title": "Corn dog 001",
+  "page": "https://commons.wikimedia.org/wiki/File:Corn_dog_001.jpg",
+  "by": "Ocdp",
+  "lic": "CC0",
+  "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Sausage meat not stated",
+  "steam": 0,
+  "meat": true
+ },
+ "buff-tatto-jhol-momo": {
+  "title": "Jhol Momo",
+  "page": "https://commons.wikimedia.org/wiki/File:Jhol_Momo.jpg",
+  "by": "Shristi Kapali",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Filling not visible. ",
+  "steam": 3,
+  "food": [
+   0.5,
+   0.53,
+   0.65
+  ]
+ },
+ "veg-steam-momo": {
+  "title": "Vegetable Momos - Yak Yeti Yak 2025-07-23",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetable_Momos_-_Yak_Yeti_Yak_2025-07-23.jpg",
+  "by": "Andy Li",
+  "lic": "CC0",
+  "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Source says vegetable momo",
+  "steam": 2,
+  "food": [
+   0.48,
+   0.5,
+   0.75
+  ]
+ },
+ "buff-steam-momo": {
+  "title": "A dozen plump steamed momos arranged in a circle around a small bowl of golden-orange achar (chili dipping sauce) on a red square plate.",
+  "page": "https://wordpress.org/photos/photo/696a27f16f/",
+  "by": "Manjil Aryal",
+  "lic": "CC0",
+  "licUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "note": "Filling not visible. ",
+  "steam": 2,
+  "food": [
+   0.52,
+   0.48,
+   0.8
+  ]
+ },
+ "veg-fried-momo": {
+  "title": "Fried momos of Salem",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_momos_of_Salem.jpg",
+  "by": "Thamizhpparithi Maari",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Filling not visible. Source does not name it",
+  "steam": 0
+ },
+ "buff-fried-momo": {
+  "title": "Momo fry",
+  "page": "https://commons.wikimedia.org/wiki/File:Momo_fry.JPG",
+  "by": "Arsonarfield",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Filling not visible. Source does not name it",
+  "steam": 0
+ },
+ "veg-kothey-momo": {
+  "title": "Vegetables Kothay Momo - Bhatti Pasal 2024-11-26",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetables_Kothay_Momo_-_Bhatti_Pasal_2024-11-26.jpg",
+  "by": "Andy Li",
+  "lic": "CC0",
+  "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Source says vegetable kothey momo",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.47,
+   0.55
+  ]
+ },
+ "veg-c-momo": {
+  "title": "peace restaurant chilly momos",
+  "page": "https://www.flickr.com/photos/92068436@N00/6915431452",
+  "by": "Jeffrey Tastes",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "note": "Filling not visible. Source does not name it",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.45,
+   0.8
+  ]
+ },
+ "buff-c-momo": {
+  "title": "A plate of spicy Chilli Momo, coated in a thick, glossy red sauce with sautéed green bell peppers and onions, served with a fork and spoon on a black plate.",
+  "page": "https://wordpress.org/photos/photo/3236a11374/",
+  "by": "Paresh Lamichhane",
+  "lic": "CC0",
+  "licUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "note": "Filling not visible. ",
+  "steam": 1,
+  "food": [
+   0.47,
+   0.5,
+   0.75
+  ]
+ },
+ "veg-thukpa": {
+  "title": "Thukpa 1",
+  "page": "https://commons.wikimedia.org/wiki/File:Thukpa_1.jpg",
+  "by": "Scudsvlad",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "No meat visible",
+  "steam": 3,
+  "food": [
+   0.53,
+   0.5,
+   0.8
+  ]
+ },
+ "buff-thukpa": {
+  "title": "A bowl of Thukpa",
+  "page": "https://commons.wikimedia.org/wiki/File:A_bowl_of_Thukpa.jpg",
+  "by": "Arunabha.Goswami",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Shredded meat visible; source does not name it",
+  "steam": 3,
+  "food": [
+   0.5,
+   0.48,
+   0.7
+  ]
+ },
+ "egg-thukpa": {
+  "title": "Egg Thukpa - Noodles served in soup (8903437478)",
+  "page": "https://commons.wikimedia.org/wiki/File:Egg_Thukpa_-_Noodles_served_in_soup_(8903437478).jpg",
+  "by": "Sharada Prasad CS from Berkeley, India",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "Source says egg thukpa",
+  "steam": 3,
+  "food": [
+   0.5,
+   0.45,
+   0.8
+  ]
+ },
+ "mix-thukpa": {
+  "title": "Chicken Thukpa",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_Thukpa.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Vegetables and meat; source says chicken thukpa",
+  "steam": 3,
+  "food": [
+   0.5,
+   0.5,
+   0.8
+  ]
+ },
+ "chicken-pizza": {
+  "title": "Chicken Pizza made in Uganda",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_Pizza_made_in_Uganda.jpg",
+  "by": "James Moore200",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Source says chicken pizza",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.5,
+   0.85
+  ]
+ },
+ "mix-pizza": {
+  "title": "Піца IMG 20180727 Одеса Дерибасівська Венеція 01",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%96%D1%86%D0%B0_IMG_20180727_%D0%9E%D0%B4%D0%B5%D1%81%D0%B0_%D0%94%D0%B5%D1%80%D0%B8%D0%B1%D0%B0%D1%81%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B0_%D0%92%D0%B5%D0%BD%D0%B5%D1%86%D1%96%D1%8F_01.jpg",
+  "by": "Nickispeaki",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Mushroom, olive and pepper pizza; source does not list the toppings, no meat clearly visible",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.5,
+   0.75
+  ]
+ },
+ "veg-chowmein": {
+  "title": "Chowmein 1",
+  "page": "https://commons.wikimedia.org/wiki/File:Chowmein_1.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "No meat visible",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.5,
+   0.8
+  ]
+ },
+ "buff-chowmein": {
+  "title": "Buff Chowmein",
+  "page": "https://commons.wikimedia.org/wiki/File:Buff_Chowmein.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Source says buff chowmein",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.45,
+   0.8
+  ]
+ },
+ "egg-chowmein": {
+  "title": "Bengali Street Style Turmeric Egg Chowmein Noodles with Potatoes and Roasted Peanuts",
+  "page": "https://commons.wikimedia.org/wiki/File:Bengali_Street_Style_Turmeric_Egg_Chowmein_Noodles_with_Potatoes_and_Roasted_Peanuts.jpg",
+  "by": "Compassfoodie",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Source says egg chowmein",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.5,
+   0.85
+  ]
+ },
+ "mix-chowmein": {
+  "title": "Chicken Chow mein 1",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_Chow_mein_1.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Source says chicken chow mein",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.45,
+   0.75
+  ]
+ },
+ "veg-fried-rice": {
+  "title": "Arròs Fregit amb Soja",
+  "page": "https://commons.wikimedia.org/wiki/File:Arr%C3%B2s_Fregit_amb_Soja.jpg",
+  "by": "Francesc Fort",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Soy fried rice, plain",
+  "steam": 1,
+  "food": [
+   0.47,
+   0.5,
+   0.75
+  ]
+ },
+ "egg-fried-rice": {
+  "title": "Eggs and Green peppers fried rice (9123923411)",
+  "page": "https://commons.wikimedia.org/wiki/File:Eggs_and_Green_peppers_fried_rice_(9123923411).jpg",
+  "by": "Kakei.R",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "note": "Source says egg and green pepper fried rice",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.5,
+   0.75
+  ]
+ },
+ "mixed-fried-rice": {
+  "title": "Basil Fried Rice with Chicken - Mint Thai, Centro Box Hill North AUD9",
+  "page": "https://www.flickr.com/photos/10559879@N00/3452274940",
+  "by": "avlxyz",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "note": "Look-alike: Thai basil chicken fried rice",
+  "steam": 1,
+  "food": [
+   0.46,
+   0.55,
+   0.6
+  ]
+ },
+ "buff-keema-noodles": {
+  "title": "Yummy Keema Noodles Recipe.",
+  "page": "https://wordpress.org/photos/photo/618654e0ee/",
+  "by": "Yam B Chhetri",
+  "lic": "CC0",
+  "licUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "note": "Source says keema noodles; meat not named",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.28,
+   0.4
+  ]
+ },
+ "buff-khaja-set": {
+  "title": "Newari Khaja Set 2",
+  "page": "https://commons.wikimedia.org/wiki/File:Newari_Khaja_Set_2.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Meat not named by the source",
+  "steam": 0
+ },
+ "veg-burger-with-cheese": {
+  "title": "Veggie burger (1)",
+  "page": "https://commons.wikimedia.org/wiki/File:Veggie_burger_(1).jpg",
+  "by": "Dan McKay from Winnipeg, Canada",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "Source says veggie burger; cheese visible",
+  "steam": 0
+ },
+ "chicken-burger-with-cheese": {
+  "title": "Hog's Chicken Burger, Hog's Breath Cafe Kelmscott, 2026 (01)",
+  "page": "https://commons.wikimedia.org/wiki/File:Hog%27s_Chicken_Burger,_Hog%27s_Breath_Cafe_Kelmscott,_2026_(01).jpg",
+  "by": "Bahnfrend",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Source says chicken burger; cheese visible",
+  "steam": 0,
+  "meat": true
+ },
+ "buff-hot-dog": {
+  "title": "Hot dog made by me",
+  "page": "https://commons.wikimedia.org/wiki/File:Hot_dog_made_by_me.jpg",
+  "by": "YKanchan07",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Sausage meat not stated",
+  "steam": 0
+ },
+ "buff-corn-dog": {
+  "title": "Corn dog",
+  "page": "https://commons.wikimedia.org/wiki/File:Corn_dog.jpg",
+  "by": "Tasy Hong",
+  "lic": "CC0",
+  "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Sausage meat not stated",
+  "steam": 0
+ },
+ "buff-kothey-momo": {
+  "title": "Gyoza japonais",
+  "page": "https://commons.wikimedia.org/wiki/File:Gyoza_japonais.jpg",
+  "by": "Arnaud 25",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Filling not visible. Look-alike: pan-fried gyoza",
+  "steam": 1,
+  "food": [
+   0.4,
+   0.45,
+   0.65
+  ]
+ },
+ "veg-burger": {
+  "title": "Fancy Veggie Burger and Fries - Joe's Burger House 2024-07-07",
+  "page": "https://commons.wikimedia.org/wiki/File:Fancy_Veggie_Burger_and_Fries_-_Joe%27s_Burger_House_2024-07-07.jpg",
+  "by": "Andy Li",
+  "lic": "CC0",
+  "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Source says veggie burger",
+  "steam": 0
+ },
+ "sekuwa": {
+  "title": "Sekuwa Set",
+  "page": "https://commons.wikimedia.org/wiki/File:Sekuwa_Set.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Sekuwa set from Nepal, with puffed rice and pickle",
+  "steam": 1,
+  "food": [
+   0.3,
+   0.38,
+   0.4
+  ]
+ },
+ "chilly": {
+  "title": "Garlic Chille Chicken",
+  "page": "https://commons.wikimedia.org/wiki/File:Garlic_Chille_Chicken.jpg",
+  "by": "Fatimahope",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Garlic chilli chicken with peppers and onion",
+  "steam": 1,
+  "food": [
+   0.55,
+   0.45,
+   0.75
+  ]
+ },
+ "mushroom-chilly": {
+  "title": "Mushroom Manchurian dry",
+  "page": "https://commons.wikimedia.org/wiki/File:Mushroom_Manchurian_dry.jpg",
+  "by": "Anuradhayeluri",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Source calls it mushroom Manchurian (dry), a close relative of mushroom chilli",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.45,
+   0.85
+  ]
+ },
+ "chips-chilly": {
+  "title": "Chilli Potato",
+  "page": "https://commons.wikimedia.org/wiki/File:Chilli_Potato.jpg",
+  "by": "Minaxibose1992",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Chilli potato",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.45,
+   0.9
+  ]
+ },
+ "sausage-chilly": {
+  "title": "DSC 9987 Sizzling slices of spicy sausage tossed with fresh green peppers and a wedge of tomato on a metal tray",
+  "page": "https://commons.wikimedia.org/wiki/File:DSC_9987_Sizzling_slices_of_spicy_sausage_tossed_with_fresh_green_peppers_and_a_wedge_of_tomato_on_a_metal_tray.jpg",
+  "by": "PattayaPatrol",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Look-alike: spicy sliced sausage tossed with green peppers; type of meat not stated",
+  "steam": 1,
+  "food": [
+   0.48,
+   0.5,
+   0.7
+  ]
+ },
+ "choila": {
+  "title": "Chhwela",
+  "page": "https://commons.wikimedia.org/wiki/File:Chhwela.jpg",
+  "by": "Rajivkilanashrestha",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Nepali chhwela. Source is 960px wide, so the crop is 850px, slightly under the 900px target",
+  "steam": 0
+ },
+ "sandheko": {
+  "title": "Fry Instant Noodles",
+  "page": "https://commons.wikimedia.org/wiki/File:Fry_Instant_Noodles.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Look-alike: Nepali fried instant noodles with raw onion and coriander, not strictly a sandheko",
+  "steam": 0
+ },
+ "peanuts": {
+  "title": "Peanut Sadheko",
+  "page": "https://commons.wikimedia.org/wiki/File:Peanut_Sadheko.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Peanut sadheko from Nepal",
+  "steam": 0
+ },
+ "crispy-chicken": {
+  "title": "Fried chicken (25045114592)",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_chicken_(25045114592).jpg",
+  "by": "T.Tseng",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "Fried chicken pieces",
+  "steam": 0
+ },
+ "drumstick": {
+  "title": "Fried chicken drumsticks",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_chicken_drumsticks.jpg",
+  "by": "Mumujit",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Fried chicken drumsticks",
+  "steam": 0
+ },
+ "leg-piece": {
+  "title": "Tandoori chicken laccha piyaz1 (36886283595)",
+  "page": "https://commons.wikimedia.org/wiki/File:Tandoori_chicken_laccha_piyaz1_(36886283595).jpg",
+  "by": "Bharat Mirchandani from Mumbai, India",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "note": "Tandoori chicken leg with onion",
+  "steam": 1,
+  "food": [
+   0.38,
+   0.35,
+   0.62
+  ]
+ },
+ "grilled-chicken": {
+  "title": "Roasted chicken covered in chilli's (5)",
+  "page": "https://commons.wikimedia.org/wiki/File:Roasted_chicken_covered_in_chilli%27s_(5).jpg",
+  "by": "Baoothersks",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Whole roasted chicken with chilli",
+  "steam": 1,
+  "food": [
+   0.47,
+   0.4,
+   0.8
+  ]
+ },
+ "sausage": {
+  "title": "Flickr - cyclonebill - Pølser",
+  "page": "https://commons.wikimedia.org/wiki/File:Flickr_-_cyclonebill_-_P%C3%B8lser.jpg",
+  "by": "cyclonebill",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "note": "Grilled sausages; the source page does not say which meat",
+  "steam": 0
+ },
+ "veg-sticks": {
+  "title": "Tandoori Vegetables",
+  "page": "https://commons.wikimedia.org/wiki/File:Tandoori_Vegetables.jpg",
+  "by": "Shubham2007chaudhary",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Tandoori vegetable skewers",
+  "steam": 0
+ },
+ "french-fries": {
+  "title": "941f50-splendid-table-french-fries",
+  "page": "https://commons.wikimedia.org/wiki/File:941f50-splendid-table-french-fries.jpg",
+  "by": "Sq2id",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "French fries",
+  "steam": 0
+ },
+ "aalu-jeera": {
+  "title": "Jeera-aloo-foodpanda",
+  "page": "https://commons.wikimedia.org/wiki/File:Jeera-aloo-foodpanda.jpg",
+  "by": "Navias",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Jeera aloo",
+  "steam": 1,
+  "food": [
+   0.48,
+   0.45,
+   0.82
+  ]
+ },
+ "corn": {
+  "title": "HK food yellow 玉米粒 cooked Maize kernel June 2019 SSG 02",
+  "page": "https://commons.wikimedia.org/wiki/File:HK_food_yellow_%E7%8E%89%E7%B1%B3%E7%B2%92_cooked_Maize_kernel_June_2019_SSG_02.jpg",
+  "by": "BNALEC83",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Cooked sweet corn kernels",
+  "steam": 1,
+  "food": [
+   0.5,
+   0.45,
+   0.9
+  ]
+ },
+ "kaju": {
+  "title": "Cashews (30381201213)",
+  "page": "https://commons.wikimedia.org/wiki/File:Cashews_(30381201213).jpg",
+  "by": "The Marmot",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "Look-alike: plain cashews in a bowl, not clearly fried",
+  "steam": 0
+ },
+ "buff-chilly": {
+  "title": "Buff Sukuti",
+  "page": "https://commons.wikimedia.org/wiki/File:Buff_Sukuti.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Look-alike: Nepali buff sukuti tossed with onion and peppers",
+  "steam": 1,
+  "food": [
+   0.48,
+   0.42,
+   0.7
+  ]
+ },
+ "buff-sekuwa": {
+  "title": "Buff Sekuwa with Puff Rice",
+  "page": "https://commons.wikimedia.org/wiki/File:Buff_Sekuwa_with_Puff_Rice.jpg",
+  "by": "Gaurav_Dhwaj_Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Buff sekuwa with puffed rice, Nepal",
+  "steam": 1,
+  "food": [
+   0.52,
+   0.28,
+   0.65
+  ]
+ },
+ "buff-sausage-chilly": {
+  "title": "Spetsofai",
+  "page": "https://commons.wikimedia.org/wiki/File:Spetsofai.jpg",
+  "by": "Photo and cooking: Badseed",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Look-alike: Greek spetsofai, sliced sausage with peppers and onion; filling not visible, the source page does not say which meat",
+  "steam": 1,
+  "food": [
+   0.48,
+   0.5,
+   0.8
+  ]
+ },
+ "chicken-sandheko": {
+  "title": "Hshjsjsjj",
+  "page": "https://commons.wikimedia.org/wiki/File:Hshjsjsjj.jpg",
+  "by": "AdhiRajamanickam",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Look-alike: the source calls it chilly chicken, topped with raw onion",
+  "steam": 0
+ },
+ "wai-wai-sandheko": {
+  "title": "Chatpatte (Nepali Spicy Snack Mix)",
+  "page": "https://commons.wikimedia.org/wiki/File:Chatpatte_(Nepali_Spicy_Snack_Mix).jpg",
+  "by": "SristiAwasthi21",
+  "lic": "CC0",
+  "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Look-alike: Nepali chatpatte made with instant noodles",
+  "steam": 0
+ },
+ "aalu-sandheko": {
+  "title": "Aalu Matar Ko Sadheko Aachar",
+  "page": "https://commons.wikimedia.org/wiki/File:Aalu_Matar_Ko_Sadheko_Aachar.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Aalu sadheko with green peas, Nepal",
+  "steam": 0
+ },
+ "bhatmas-sandheko": {
+  "title": "Bhatmas Sadheko",
+  "page": "https://commons.wikimedia.org/wiki/File:Bhatmas_Sadheko.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Bhatmas sadheko, Nepal",
+  "steam": 0
+ },
+ "buff-sausage": {
+  "title": "Thai hot dogs",
+  "page": "https://commons.wikimedia.org/wiki/File:Thai_hot_dogs.JPG",
+  "by": "User:Mattes",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "Look-alike: Thai sausages on sticks; filling not visible",
+  "steam": 0
+ },
+ "chicken-drumstick-lollipop": {
+  "title": "Spicy Chicken Lollipop",
+  "page": "https://commons.wikimedia.org/wiki/File:Spicy_Chicken_Lollipop.jpg",
+  "by": "Jaipuriamanasi",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Spicy chicken lollipop",
+  "steam": 0
+ },
+ "aalu-per-stick": {
+  "title": "Hoeori-gamja",
+  "page": "https://commons.wikimedia.org/wiki/File:Hoeori-gamja.jpg",
+  "by": "Jirka Matousek",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "Look-alike: spiral potato on a stick",
+  "steam": 0
+ },
+ "mushroom-per-stick": {
+  "title": "Brocheta de Setas, comida japonesa",
+  "page": "https://commons.wikimedia.org/wiki/File:Brocheta_de_Setas,_comida_japonesa.jpg",
+  "by": "Juan Emilio Prades Bel",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Grilled mushroom skewers",
+  "steam": 0
+ },
+ "tofu-per-stick": {
+  "title": "Fried tofu skewer with spicy peanut sauce 2018",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_tofu_skewer_with_spicy_peanut_sauce_2018.jpg",
+  "by": "Raunaround",
+  "lic": "CC BY 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by/4.0",
+  "note": "Fried tofu skewers with peanut sauce",
+  "steam": 0
+ },
+ "tea": {
+  "title": "Masala Tea - 2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Masala_Tea_-_2.jpg",
+  "by": "Sarkar Sayantan",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "food": [
+   0.62,
+   0.56,
+   0.33
+  ],
+  "steam": 2
+ },
+ "black-tea": {
+  "title": "A cup of black tea from Srimangal Bangladesh.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_cup_of_black_tea_from_Srimangal_Bangladesh.jpg",
+  "by": "Sm faysal",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "food": [
+   0.465,
+   0.36,
+   0.47
+  ],
+  "steam": 2
+ },
+ "lemon-tea": {
+  "title": "Lemon tea in hong kong.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lemon_tea_in_hong_kong.jpg",
+  "by": "Peachyeung316",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "food": [
+   0.49,
+   0.28,
+   0.44
+  ],
+  "steam": 2
+ },
+ "coffee": {
+  "title": "Coffee Leaf 1 2016-08-30.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Coffee_Leaf_1_2016-08-30.jpg",
+  "by": "FASTILY",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "food": [
+   0.475,
+   0.5,
+   0.84
+  ],
+  "steam": 2
+ },
+ "black-coffee": {
+  "title": "A small cup of coffee.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:A_small_cup_of_coffee.JPG",
+  "by": "Julius Schorzman",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "note": "",
+  "food": [
+   0.51,
+   0.35,
+   0.4
+  ],
+  "steam": 2
+ },
+ "hot-lemon": {
+  "title": "Hot Lemon 3.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hot_Lemon_3.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "food": [
+   0.36,
+   0.28,
+   0.53
+  ],
+  "steam": 2
+ },
+ "tongba": {
+  "title": "Tongba - Millet Brew from Sikkim.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tongba_-_Millet_Brew_from_Sikkim.jpg",
+  "by": "Backpackingseries",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "close-up of the wooden mug, millet on top",
+  "food": [
+   0.515,
+   0.6,
+   0.76
+  ],
+  "steam": 1
+ },
+ "toast": {
+  "title": "Two toast at Starmugs Cafe on Lordship Lane Tottenham London England 03.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Two_toast_at_Starmugs_Cafe_on_Lordship_Lane_Tottenham_London_England_03.jpg",
+  "by": "Acabashi",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "food": [
+   0.53,
+   0.5,
+   0.9
+  ],
+  "steam": 0
+ },
+ "eggs": {
+  "title": "Omelet With Fixings.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Omelet_With_Fixings.jpg",
+  "by": "Stripey the crab",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "",
+  "food": [
+   0.49,
+   0.52,
+   0.95
+  ],
+  "steam": 0
+ },
+ "boiled-eggs": {
+  "title": "Boiled Egg - Crossection.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Boiled_Egg_-_Crossection.jpg",
+  "by": "Ramesh NG",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "note": "",
+  "food": [
+   0.5,
+   0.55,
+   0.78
+  ],
+  "steam": 0
+ },
+ "fried-egg": {
+  "title": "Fried Egg 2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_Egg_2.jpg",
+  "by": "Matthew Murdoch",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "",
+  "food": [
+   0.5,
+   0.5,
+   0.95
+  ],
+  "steam": 0
+ },
+ "soft-drinks": {
+  "title": "Glass of Cola.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Glass_of_Cola.jpg",
+  "by": "Cocktailmarler",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "steam": 0,
+  "glass": [
+   0.13,
+   0.04,
+   0.88,
+   1
+  ]
+ },
+ "energy-drinks": {
+  "title": "Red Bull ice.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Red_Bull_ice.jpg",
+  "by": "Klaas van Buiten",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "glass of Red Bull over ice; the can is cropped out",
+  "steam": 0,
+  "glass": [
+   0,
+   0,
+   0.88,
+   1
+  ]
+ },
+ "lassi": {
+  "title": "Lassi (Sweet).JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Lassi_(Sweet).JPG",
+  "by": "Nivasdurai",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "sweet lassi with pomegranate and cucumber garnish",
+  "steam": 0,
+  "glass": [
+   0.22,
+   0.15,
+   0.77,
+   1
+  ]
+ },
+ "mango-lassi": {
+  "title": "Mango Smoothie, Petra Restaurant, 2026 (02).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mango_Smoothie,_Petra_Restaurant,_2026_(02).jpg",
+  "by": "Bahnfrend",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "look-alike: source calls it a mango smoothie, topped with pistachio",
+  "steam": 0,
+  "glass": [
+   0.21,
+   0.18,
+   0.85,
+   1
+  ]
+ },
+ "banana-lassi": {
+  "title": "Mango Banana Smoothie.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mango_Banana_Smoothie.jpg",
+  "by": "Irma Sakul",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "look-alike: mango banana smoothie, mango cubes on top",
+  "steam": 0,
+  "glass": [
+   0.26,
+   0.05,
+   0.82,
+   0.87
+  ]
+ },
+ "cold-lemon": {
+  "title": "Lemonade - 27682817724.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lemonade_-_27682817724.jpg",
+  "by": "HarshLight",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "",
+  "steam": 0,
+  "glass": [
+   0.25,
+   0.01,
+   0.88,
+   1
+  ]
+ },
+ "water": {
+  "title": "Cold water (1733066814).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cold_water_(1733066814).jpg",
+  "by": "くーさん",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "",
+  "steam": 0,
+  "glass": [
+   0.12,
+   0.06,
+   0.91,
+   1
+  ]
+ },
+ "beer": {
+  "title": "2016-365-253 Under the Taps (21128015548).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:2016-365-253_Under_the_Taps_(21128015548).jpg",
+  "by": "cogdogblog",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "",
+  "steam": 0,
+  "glass": [
+   0.29,
+   0.05,
+   0.69,
+   0.97
+  ]
+ },
+ "wine": {
+  "title": "Glass of Red Wine (28216529995).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Glass_of_Red_Wine_(28216529995).jpg",
+  "by": "Sam Howzit",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "",
+  "steam": 0
+ },
+ "hukka": {
+  "title": "Ferro hookah.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ferro_hookah.jpg",
+  "by": "Fluoride89",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "steam": 0
+ },
+ "white-wine": {
+  "title": "A glass of white wine.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_glass_of_white_wine.jpg",
+  "by": "BogTar201213",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "steam": 0
+ },
+ "jam-toast": {
+  "title": "Hartley's blackcurrant jam.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hartley%27s_blackcurrant_jam.jpg",
+  "by": "Mx. Granger",
+  "lic": "CC0",
+  "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "blackcurrant jam",
+  "food": [
+   0.5,
+   0.5,
+   0.8
+  ],
+  "steam": 0
+ },
+ "hot-lemon-with-honey": {
+  "title": "Lemon with honey.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lemon_with_honey.jpg",
+  "by": "Geoffreyrabbit",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "cup carries a Black & White milk brand logo",
+  "food": [
+   0.43,
+   0.29,
+   0.44
+  ],
+  "steam": 2
+ },
+ "toast-with-butter": {
+  "title": "Food 蜂蜜奶油吐司, 經典起士吐司, BALMUDA in boven cafe, 期間限定店, 台北, 台灣, Taipei, Taiwan (44739521360).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Food_%E8%9C%82%E8%9C%9C%E5%A5%B6%E6%B2%B9%E5%90%90%E5%8F%B8,_%E7%B6%93%E5%85%B8%E8%B5%B7%E5%A3%AB%E5%90%90%E5%8F%B8,_BALMUDA_in_boven_cafe,_%E6%9C%9F%E9%96%93%E9%99%90%E5%AE%9A%E5%BA%97,_%E5%8F%B0%E5%8C%97,_%E5%8F%B0%E7%81%A3,_Taipei,_Taiwan_(44739521360).jpg",
+  "by": "bryan... from Taipei, Taiwan",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "note": "",
+  "food": [
+   0.5,
+   0.45,
+   0.9
+  ],
+  "steam": 0
+ },
+ "pepsi": {
+  "title": "Pepsi Can.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pepsi_Can.jpg",
+  "by": "Michael Thomas",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "",
+  "steam": 0,
+  "glass": [
+   0.21,
+   0.04,
+   0.79,
+   1
+  ]
+ },
+ "coke": {
+  "title": "Coca Cola (114466867).jpeg",
+  "page": "https://commons.wikimedia.org/wiki/File:Coca_Cola_(114466867).jpeg",
+  "by": "Matthew Bellemare",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "",
+  "steam": 0,
+  "glass": [
+   0.35,
+   0.06,
+   0.71,
+   0.98
+  ]
+ },
+ "fanta": {
+  "title": "Fanta в стакане.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fanta_%D0%B2_%D1%81%D1%82%D0%B0%D0%BA%D0%B0%D0%BD%D0%B5.jpg",
+  "by": "Pannet",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "source says it is Fanta",
+  "steam": 0,
+  "glass": [
+   0.075,
+   0.04,
+   0.94,
+   1
+  ]
+ },
+ "dew": {
+  "title": "MountainDew.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:MountainDew.jpg",
+  "by": "Pannet",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "source says it is Mountain Dew",
+  "steam": 0,
+  "glass": [
+   0.15,
+   0.05,
+   0.845,
+   1
+  ]
+ },
+ "slice": {
+  "title": "Fresh-mango-smoothie 01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fresh-mango-smoothie_01.jpg",
+  "by": "Vivekpat30",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "look-alike: unbranded mango smoothie",
+  "steam": 0,
+  "glass": [
+   0.4,
+   0.06,
+   0.72,
+   0.89
+  ]
+ },
+ "rio": {
+  "title": "Batido de mango.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Batido_de_mango.jpg",
+  "by": "El Mono Español",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "look-alike: unbranded mango smoothie",
+  "steam": 0,
+  "glass": [
+   0.18,
+   0.19,
+   0.475,
+   0.79
+  ]
+ },
+ "red-bull": {
+  "title": "Lattina di Red Bull.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lattina_di_Red_Bull.jpg",
+  "by": "VincentLR",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "steam": 0,
+  "glass": [
+   0.29,
+   0.04,
+   0.71,
+   1
+  ]
+ },
+ "gorkha": {
+  "title": "NEPAL GORKHA BEER KATHMANDU NEPAL FEB 2013 (8569300320).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:NEPAL_GORKHA_BEER_KATHMANDU_NEPAL_FEB_2013_(8569300320).jpg",
+  "by": "calflier001",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "note": "glass box is around the mug; the real Gorkha bottle stands beside it",
+  "steam": 0,
+  "glass": [
+   0.5,
+   0.14,
+   0.935,
+   0.95
+  ]
+ },
+ "nepal-ice": {
+  "title": "Nepal Ice.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Nepal_Ice.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "",
+  "steam": 0,
+  "glass": [
+   0.23,
+   0.04,
+   0.99,
+   1
+  ]
+ },
+ "tuborg": {
+  "title": "A glass of cloudy unfiltered beer- fascinating! (27798855532).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_glass_of_cloudy_unfiltered_beer-_fascinating!_(27798855532).jpg",
+  "by": "shankar s. from Dubai, united arab emirates",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "look-alike: unbranded beer, no Tuborg photo with beer in it",
+  "steam": 0,
+  "glass": [
+   0.25,
+   0.04,
+   0.74,
+   1
+  ]
+ },
+ "big-master": {
+  "title": "CSIRO ScienceImage 3333 Red Wine.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_3333_Red_Wine.jpg",
+  "by": "Carl Davies, CSIRO",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "note": "unbranded red wine",
+  "steam": 0
+ },
+ "sprite": {
+  "title": "SpriteIraqi.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:SpriteIraqi.jpg",
+  "by": "No machine-readable author provided. SimonMorrison~commonswiki assumed (based on copyright claims).",
+  "lic": "CC BY-SA 2.5",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+  "note": "real Sprite bottle with Arabic label, slightly soft",
+  "steam": 0,
+  "glass": [
+   0.32,
+   0.4,
+   0.68,
+   1
+  ]
+ }
+}

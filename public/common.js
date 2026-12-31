@@ -77,10 +77,10 @@ export const KIND = { v: "Veg", e: "Egg", n: "Non-veg" };
 export const kindTag = (k) => KIND[k] ? h("span", { class: "kind " + k }, KIND[k]) : null;
 
 // The menu with + and − buttons. cart is a Map of dish id -> quantity.
-export function menuList(items, cart, onchange, { ids = false, locked = false } = {}) {
+export function menuList(items, cart, onchange) {
   const groups = new Map();
   for (const i of items) groups.set(i.category, [...(groups.get(i.category) || []), i]);
-  return [...groups].map(([category, list], n) => h("section", { class: "group", id: ids ? "c" + n : null },
+  return [...groups].map(([category, list]) => h("section", { class: "group" },
     h("div", { class: "banner" }, h("h2", {}, category), art(category)),
     h("div", { class: "dishes" }, list.map((item) => {
       const box = h("div", { class: "qty" });
@@ -88,7 +88,7 @@ export function menuList(items, cart, onchange, { ids = false, locked = false } 
         const q = cart.get(item.id) || 0, set = (v, which) => { v ? cart.set(item.id, v) : cart.delete(item.id); draw(which); onchange(); };
         const minus = h("button", { type: "button", "aria-label": "Remove one " + item.name, onclick: () => set(q - 1, "minus") }, "−");
         const plus = h("button", { type: "button", class: "main", "aria-label": "Add " + item.name, disabled: q >= 50, onclick: () => set(q + 1, "plus") }, "+");
-        box.replaceChildren(...(!item.available ? [h("span", { class: "soft" }, "Finished today")] : locked ? [] : q ? [minus, h("b", { class: "num" }, String(q)), plus] : [plus]));
+        box.replaceChildren(...(!item.available ? [h("span", { class: "soft" }, "Finished today")] : q ? [minus, h("b", { class: "num" }, String(q)), plus] : [plus]));
         if (focus) (focus === "minus" && q ? minus : plus).focus({ preventScroll: true });
       };
       draw();

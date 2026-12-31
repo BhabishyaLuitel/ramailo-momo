@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "show": "node scripts/show.mjs",
     "deploy": "wrangler deploy",
     "test": "node --test"
   },

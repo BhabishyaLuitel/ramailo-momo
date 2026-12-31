@@ -1,4 +1,7 @@
-import { $, h, rs, sum, api, live, say, sheet, closeSheet, menuList, line, total, invoice, newId, art } from "/common.js";
+import { $, h, rs, sum, api, live, say, sheet, closeSheet, line, total, invoice, newId, kindTag } from "/common.js";
+import { DOORS, makeCards, search, suggest } from "/cards.js";
+import { TASTE } from "/taste.js";
+import { picture, watchPictures } from "/pictures.js";
 
 const token = new URLSearchParams(location.search).get("t"), key = "guest:" + token;
 const load = () => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
@@ -9,12 +12,96 @@ const STATUS = { new: "Waiting for staff", cooking: "Being prepared", served: "S
 $("sheet").addEventListener("close", () => { billOpen = false; });
 
 /* ---------- menu ---------- */
-function drawMenu() {
-  const words = $("find").value.trim().toLowerCase(), veg = $("veg").checked;
-  const shown = menu.items.filter((i) => (!veg || i.kind === "v") && (!words || (i.name + " " + i.category).toLowerCase().includes(words)));
-  $("menu").replaceChildren(...(shown.length ? menuList(shown, cart, bar, { ids: true, locked: !token }) : [h("p", { class: "empty", style: "margin-top:20px" }, "No dish matches that. Try another word.")]));
-  $("tiles").replaceChildren(...[...new Set(shown.map((i) => i.category))].map((c, n) => h("button", { onclick: () => $("c" + n).scrollIntoView() }, art(c), c)));
+let cards = [], cameFromHome = false;
+const door = () => DOORS.find((d) => d.id === location.hash.slice(1));
+const inCart = (card) => card.items.reduce((s, i) => s + (cart.get(i.id) || 0), 0);
+const priceOf = (card) => { const p = card.items.map((i) => i.price), low = Math.min(...p); return (low < Math.max(...p) ? "From " : "") + rs(low); };
+const tasteOf = (item) => TASTE[item?.of.name] || "";
+const starLine = (s) => s && h("span", { class: "stars", role: "img", "aria-label": `${s.mean.toFixed(1)} out of 5 stars from ${s.n} guests` }, `★ ${s.mean.toFixed(1)}`, h("small", {}, ` (${s.n})`));
+const drawBack = () => h("button", { class: "back", onclick: () => { if (cameFromHome) history.back(); else location.hash = ""; } }, "‹ All food");
+
+const badge = (n) => n ? h("span", { class: "count" }, String(n)) : null;
+
+// A box: one picture, one name. Used for the six on the first screen and the ones inside them.
+const box = (of, onclick, price, n) => h("button", { class: "door", onclick }, picture(of), badge(n), h("span", {}, h("b", {}, of.name), price ? h("small", { class: "num" }, price) : null));
+const cardBox = (card) => box(card, () => pick(card), card.items.every((i) => !i.available) ? "Finished today" : priceOf(card), inCart(card));
+
+// One exact dish, as in search, Popular and Help me choose.
+function dishButton(card, item) {
+  return h("button", { class: "card-dish" + (item.available ? "" : " out"), onclick: () => pick(card, item) }, picture(card, item), badge(cart.get(item.id)),
+    h("span", { class: "card-text" }, h("b", {}, item.name), tasteOf(item) ? h("span", { class: "taste" }, tasteOf(item)) : null, starLine(item.stars),
+      h("span", { class: "price num" }, item.available ? rs(item.price) : "Finished today")));
 }
+function popular() {
+  const all = cards.flatMap((card) => card.items.map((item) => ({ card, item }))), ordered = (menu.popular || []).map((id) => all.find((x) => x.item.id === id)).filter(Boolean);
+  const house = all.filter((x) => /best seller|signature/i.test(x.item.description)); // until there are enough real orders
+  return [...new Set([...ordered, ...house])].filter((x) => x.item.available && !x.item.of.adult).slice(0, 8);
+}
+function drawMenu() {
+  cards = makeCards(menu.items.filter((i) => !$("veg").checked || i.kind === "v"), menu.ratings);
+  const typed = $("find").value.trim(), at = door(), none = (t) => h("p", { class: "empty" }, t);
+  if (typed) {
+    const found = search(cards, typed).slice(0, 24);
+    $("menu").replaceChildren(h("h2", { class: "title" }, found.length ? "Did you mean" : "Nothing found"), found.length ? h("div", { class: "cards" }, found.map((f) => dishButton(f.card, f.item))) : none("Try another word, or tap Help me choose."));
+  } else if (at) {
+    const list = cards.filter((c) => c.door === at.id);
+    $("menu").replaceChildren(h("div", { class: "row where" }, drawBack(), h("h2", {}, at.name)), list.length ? h("div", { class: "doors" }, list.map(cardBox)) : none("No veg dishes here."));
+  } else {
+    const best = popular();
+    $("menu").replaceChildren(h("div", { class: "doors" }, DOORS.map((d) => box(d, () => { cameFromHome = true; location.hash = d.id; }))),
+      ...(best.length ? [h("h2", { class: "title" }, "Popular"), h("div", { class: "popular" }, best.map((x) => dishButton(x.card, x.item)))] : []));
+  }
+  watchPictures();
+}
+addEventListener("hashchange", () => { if (!door()) cameFromHome = false; $("find").value = ""; drawMenu(); scrollTo({ top: 0, behavior: "instant" }); });
+
+// The card that opens from a box: every variant with its own picture. Tap one, choose the size if there is one, add.
+function pick(card, item) {
+  const kinds = [...new Set(card.items.map((i) => i.a))];
+  let a = item ? item.a : kinds.length === 1 ? kinds[0] : null, b = item ? item.b : null, qty = 1;
+  const variants = h("div", { class: "variants" + (kinds.length > 4 ? " many" : "") }), rest = h("div", { class: "choice" });
+  const ofKind = (v) => card.items.filter((i) => i.a === v);
+  const show = () => { // redrawn after every tap; the pictures above stay, so the steam doesn't jump
+    const could = ofKind(a), now = could.find((i) => i.b === b && i.available) || could.find((i) => i.available) || could[0];
+    if (now) b = now.b;
+    for (const t of variants.children) t.setAttribute("aria-pressed", String(t.dataset.kind === a));
+    const add = h("button", { class: "main big grow", disabled: !now?.available || !view?.open, onclick: () => { cart.set(now.id, Math.min(50, (cart.get(now.id) || 0) + qty)); closeSheet(); drawMenu(); bar(); say(`${qty} × ${now.name} added.`); } },
+      !now ? "Tap a picture" : !now.available ? "Finished today" : view && !view.open ? "Kitchen is closed" : `Add, ${rs(now.price * qty)}`);
+    rest.replaceChildren(...[
+      now ? h("div", { class: "picked" }, h("b", {}, now.name, kindTag(now.kind)), tasteOf(now) || now.description ? h("span", { class: "taste" }, [tasteOf(now), now.description].filter(Boolean).join(". ")) : null, starLine(now.stars)) : null,
+      could.length > 1 ? h("div", { class: "chips", role: "group", "aria-label": "How much?" }, could.map((i) => h("button", { type: "button", class: "chip", "aria-pressed": String(i.b === b), disabled: !i.available, onclick: () => { b = i.b; show(); } }, h("b", {}, i.b), h("span", {}, i.available ? rs(i.price) : "Finished")))) : null,
+      token ? h("div", { class: "row addrow" }, stepper(qty, (v) => { qty = v; show(); }, 1), add) : h("p", { class: "note" }, "Scan the code on your table to order.")].filter(Boolean));
+  };
+  if (kinds.length === 1) variants.replaceChildren(picture(card, ofKind(a)[0], true));
+  else variants.replaceChildren(...kinds.map((v) => {
+    const all = ofKind(v), low = Math.min(...all.map((i) => i.price)), out = all.every((i) => !i.available);
+    return h("button", { type: "button", class: "variant" + (out ? " out" : ""), "data-kind": v, "aria-pressed": "false", disabled: out, onclick: () => { a = v; show(); rest.scrollIntoView({ block: "nearest" }); } }, picture(card, all[0]), badge(all.reduce((n, i) => n + (cart.get(i.id) || 0), 0)), h("b", {}, v), h("small", { class: "num" }, out ? "Finished" : (all.length > 1 ? "From " : "") + rs(low)));
+  }));
+  sheet(h("div", { class: "row" }, h("h2", { class: "grow" }, card.name), h("button", { class: "close", "aria-label": "Close", onclick: closeSheet }, "✕")), variants, rest);
+  show(); watchPictures(variants);
+}
+function stepper(qty, set, least = 0) {
+  return h("div", { class: "qty" }, h("button", { type: "button", "aria-label": "One less", disabled: qty <= least, onclick: () => set(qty - 1) }, "−"), h("b", { class: "num" }, String(qty)), h("button", { type: "button", "aria-label": "One more", disabled: qty >= 50, onclick: () => set(qty + 1) }, "+"));
+}
+
+/* ---------- help me choose ---------- */
+$("choose").onclick = () => {
+  const want = {}, steps = [["temp", "What do you feel like?", [["Something hot", "hot"], ["A cold drink", "cold"]]], ["spicy", "How spicy?", [["Spicy", true], ["Not spicy", false]]], ["veg", "Veg or non-veg?", [["Veg", true], ["Non-veg", false], ["Anything", null]]]];
+  let from = 0;
+  const show = () => {
+    const step = want.temp === "cold" ? null : steps.find(([k]) => !(k in want));
+    if (step) return sheet(h("h2", { class: "title" }, step[1]), h("div", { class: "gap" }, step[2].map(([label, v]) => h("button", { class: "big answer " + (step[0] === "temp" ? v : ""), onclick: () => { want[step[0]] = v; show(); } }, label)), h("button", { onclick: closeSheet }, "Back to menu")));
+    const all = makeCards(menu.items, menu.ratings), ids = popular().map((x) => x.item.id), good = suggest(all, ids, want);
+    // Too few? Add close ones and say what is different, rather than show a short list.
+    if (want.temp === "hot" && good.length < 3) good.push(...suggest(all, ids, { ...want, spicy: !want.spicy }).slice(0, 3 - good.length).map((x) => ({ ...x, but: want.spicy ? "Not spicy" : "Spicy" })));
+    const three = Array.from({ length: Math.min(3, good.length) }, (_, i) => good[(from + i) % good.length]);
+    sheet(h("h2", { class: "title" }, "Try one of these"), h("div", { class: "cards three" }, three.map((x) => { const c = dishButton(x.card, x.item); if (x.but) c.querySelector(".card-text").append(h("span", { class: "tag" }, x.but)); return c; })),
+      h("div", { class: "gap", style: "margin-top:14px" }, good.length > 3 ? h("button", { onclick: () => { from += 3; show(); } }, "Show 3 more") : null, h("button", { onclick: closeSheet }, "Back to menu")));
+    watchPictures($("sheet"));
+  };
+  show();
+};
+
 async function loadMenu() {
   menu = await api("menu");
   $("name").textContent = document.title = menu.name;
@@ -25,18 +112,18 @@ const chosen = () => menu.items.filter((i) => cart.has(i.id)).map((i) => ({ ...i
 function bar() {
   save();
   const n = chosen().reduce((s, i) => s + i.qty, 0);
-  $("order").disabled = !n || !view?.open; $("order").textContent = n ? `Order ${n}, ${rs(sum(chosen()))}` : "Add dishes";
+  $("order").disabled = !n || !view?.open; $("order").textContent = n ? `Order ${n}, ${rs(sum(chosen()))}` : "Order";
   $("myBill").textContent = view?.total ? "Bill " + rs(view.total) : "My bill";
 }
 $("find").oninput = drawMenu; $("veg").onchange = drawMenu;
 
 /* ---------- ordering ---------- */
 $("order").onclick = () => {
-  const list = chosen(), note = h("input", { maxlength: 200, placeholder: "Less spicy, no onion…" });
+  const note = h("input", { maxlength: 200, placeholder: "Less spicy, no onion…" });
   const go = h("button", { class: "main grow", onclick: async () => {
     go.disabled = true; go.textContent = "Sending…";
     try {
-      const v = await api(`t/${token}/orders`, { method: "POST", data: { id: orderId, note: note.value, items: list.map((i) => ({ id: i.id, qty: i.qty })) } });
+      const v = await api(`t/${token}/orders`, { method: "POST", data: { id: orderId, note: note.value, items: chosen().map((i) => ({ id: i.id, qty: i.qty })) } });
       mine = [...mine, orderId].slice(-20); orderId = newId(); cart.clear(); drawMenu(); update(v); bill();
     } catch (e) {
       go.disabled = false; go.textContent = "Send order";
@@ -44,7 +131,14 @@ $("order").onclick = () => {
       say(e.message);
     }
   } }, "Send order");
-  sheet(h("h2", {}, "Your order"), h("ul", { class: "lines" }, list.map((l) => line(l))), h("label", {}, "Note for the kitchen (optional)", note), total("This order", sum(list)), h("div", { class: "row" }, h("button", { class: "grow", onclick: closeSheet }, "Back"), go));
+  const lines = h("div");
+  const draw = () => {
+    const list = chosen();
+    if (!list.length) return closeSheet();
+    lines.replaceChildren(h("ul", { class: "lines basket" }, list.map((l) => h("li", {}, h("span", { class: "grow" }, l.name, h("span", { class: "soft num" }, rs(l.price * l.qty))), stepper(l.qty, (v) => { v ? cart.set(l.id, v) : cart.delete(l.id); drawMenu(); bar(); draw(); })))), total("This order", sum(list)));
+  };
+  draw();
+  sheet(h("h2", {}, "Your order"), lines, h("label", {}, "Note for the kitchen (optional)", note), h("div", { class: "row", style: "margin-top:14px" }, h("button", { class: "grow", onclick: closeSheet }, "Back"), go));
 };
 function bill() {
   const list = view.orders.filter((o) => o.status !== "rejected" || mine.includes(o.id));
@@ -60,6 +154,15 @@ async function call(what) {
 }
 $("help2").onclick = () => call("waiter");
 
+// After paying: tap a star for each dish. No name, no typing, and it can be skipped.
+function rateBox(paid, order) {
+  return h("section", { class: "rate" }, h("h2", {}, "How was the food?"), h("p", { class: "soft" }, "Tap the stars if you like. We don't ask who you are."),
+    [...new Map(paid.lines.map((l) => [l.id, l])).values()].map((l) => {
+      const row = h("div", { class: "row wrap" }), draw = (n) => row.replaceChildren(h("span", { class: "grow" }, l.name), h("div", { class: "pickstars", role: "group", "aria-label": "Stars for " + l.name }, [1, 2, 3, 4, 5].map((v) => h("button", { type: "button", class: v <= n ? "lit" : "", "aria-label": `${v} out of 5`, "aria-pressed": String(v === n), onclick: async () => { draw(v); try { await api(`t/${token}/rate`, { method: "POST", data: { order, item: l.id, stars: v } }); } catch (e) { draw(n); say(e.message); } } }, "★"))));
+      draw(0); return row;
+    }));
+}
+
 /* ---------- live updates ---------- */
 async function update(v) {
   const before = seen; view = v; seen = new Map(v.orders.map((o) => [o.id, o.status]));
@@ -73,7 +176,7 @@ async function update(v) {
     try {
       const paid = await api(`t/${token}/invoice/${done.at(-1)}`);
       mine = mine.filter((id) => !done.includes(id)); save();
-      if (paid.total) sheet(invoice(paid), h("button", { class: "main wide", onclick: closeSheet }, "Done"));
+      if (paid.total) sheet(invoice(paid), rateBox(paid, done.at(-1)), h("button", { class: "main wide", onclick: closeSheet }, "Done"));
     } catch (e) { if (e.status === 404) { mine = mine.filter((id) => !done.includes(id)); save(); } }
   }
 }

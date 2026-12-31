@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0d0606">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e1000f">
 <title>Menu</title><link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="hero"><img src="/scene.svg" alt="A momo shop at night, with steam rising from the baskets"><div><h1 id="name">Menu</h1><p id="where"></p></div></header>
+<header class="head"><h1 id="name">Menu</h1><p id="where"></p></header>
 <div class="bad" id="off" hidden>Not connected. Trying again…</div><div class="bad" id="shut" hidden>The kitchen isn't taking orders right now. You can still look at the menu.</div>
 <main class="page">
   <section class="scan" id="scan" hidden>
@@ -14,11 +14,15 @@
     <button class="main big wide" id="go">Scan table code</button><button class="wide" id="look">Just look at the menu</button>
   </section>
   <div id="shop" hidden>
-    <div class="finder"><div class="row"><input class="grow" id="find" type="search" placeholder="Search dishes" aria-label="Search dishes"><label class="toggle"><input type="checkbox" id="veg">Veg only</label></div><div class="tiles" id="tiles"></div></div>
+    <div class="finder">
+      <input id="find" type="search" placeholder="Search: momo, thukpa, lassi…" aria-label="Search dishes" autocomplete="off">
+      <div class="row"><button class="choose grow" id="choose">Help me choose</button><label class="toggle"><input type="checkbox" id="veg">Veg only</label></div>
+    </div>
     <div id="menu"></div>
+    <p class="credits"><a href="/credits.html">Picture credits</a></p>
   </div>
 </main>
-<div class="bar" id="bar" hidden><div class="row"><button class="help" id="help2">Call staff</button><button id="myBill">My bill</button><button class="main" id="order" disabled>Add dishes</button></div></div>
+<div class="bar" id="bar" hidden><div class="row"><button class="help" id="help2">Call staff</button><button id="myBill">My bill</button><button class="main" id="order" disabled>Order</button></div></div>
 <dialog id="sheet"></dialog>
 <script type="module" src="/guest.js"></script>
 </body>
