@@ -33,8 +33,14 @@ const MIGRATIONS = [`
 `, `
   ALTER TABLE calls ADD COLUMN status TEXT NOT NULL DEFAULT 'new';
   UPDATE calls SET what='help' WHERE what='waiter';
+`, `
+  ALTER TABLE bills ADD COLUMN discount INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE bills ADD COLUMN discount_kind TEXT NOT NULL DEFAULT 'rs';
+  ALTER TABLE bills ADD COLUMN tax_rate REAL NOT NULL DEFAULT 0;
 `];
 const CALLS = ["help", "water", "cutlery", "bill"]; // why a guest calls the waiter. The words are in common.js.
+// What the owner can change. Empty tax details are left off the bill.
+const SETTINGS = { pan: "", vat: "", taxRate: 0 };
 
 class Bad extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 const json = (data, init) => Response.json(data, { ...init, headers: { "cache-control": "no-store", ...init?.headers } });
@@ -60,6 +66,8 @@ export class Restaurant extends DurableObject {
   run(query, ...args) { return this.sql.exec(query, ...args).rowsWritten; }
   meta(key) { return this.row("SELECT value FROM meta WHERE key=?", key)?.value; }
   setMeta(key, value) { this.run("INSERT INTO meta VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, String(value)); }
+
+  settings() { return { ...SETTINGS, ...JSON.parse(this.meta("settings") || "{}") }; }
 
   migrate() {
     this.run("CREATE TABLE IF NOT EXISTS migrations (id INTEGER PRIMARY KEY)");
@@ -145,8 +153,8 @@ export class Restaurant extends DurableObject {
     return [...map.values()];
   }
   tableView(tableId) {
-    const orders = this.ordersWhere("b.table_id=? AND b.closed_at IS NULL", tableId);
-    return { orders, total: due(orders), call: this.row("SELECT what,status,at FROM calls WHERE table_id=?", tableId) || null,
+    const orders = this.ordersWhere("b.table_id=? AND b.closed_at IS NULL", tableId), bill = this.openBill(tableId);
+    return { orders, bill, total: bill?.total || 0, taxRate: this.settings().taxRate, call: this.row("SELECT what,status,at FROM calls WHERE table_id=?", tableId) || null,
       open: this.meta("closed") !== "1", menu: Number(this.meta("menu") || 0) };
   }
   board() {
@@ -155,18 +163,32 @@ export class Restaurant extends DurableObject {
     return { name: this.env.RESTAURANT_NAME, now: Date.now(), open: this.meta("closed") !== "1", menu: Number(this.meta("menu") || 0),
       address: this.env.SHOW_ADDRESS || null, // only set by npm run show
       tables: this.rows("SELECT id,name,token FROM tables ORDER BY id").map((t) => {
-        const mine = orders.filter((o) => o.tableId === t.id);
-        return { ...t, call: calls.get(t.id) || null, orders: mine, total: due(mine) };
+        const bill = this.openBill(t.id);
+        return { ...t, call: calls.get(t.id) || null, orders: orders.filter((o) => o.tableId === t.id), bill, total: bill?.total || 0 };
       }),
-      today: this.row("SELECT COUNT(*) AS bills, COALESCE(SUM(total),0) AS total FROM bills WHERE closed_at>=?", midnight()) };
+      today: this.row("SELECT COUNT(*) AS bills, COALESCE(SUM(total),0) AS total FROM bills WHERE closed_at>=? AND number IS NOT NULL", midnight()) };
   }
   invoice(billId) {
-    const b = this.row("SELECT id,number,table_name AS \"table\",closed_at AS at,total,method FROM bills WHERE id=? AND closed_at IS NOT NULL", billId);
+    const b = this.row("SELECT * FROM bills WHERE id=? AND closed_at IS NOT NULL", billId);
     if (!b) throw new Bad("That bill isn't closed yet.", 404);
-    const lines = this.rows(`SELECT l.item_id AS id,l.name,l.price,SUM(l.qty) AS qty FROM lines l JOIN orders o ON o.id=l.order_id
-      WHERE o.bill_id=? AND l.removed=0 AND o.status IN ('cooking','served') GROUP BY l.item_id,l.name,l.price ORDER BY MIN(l.id)`, billId);
-    return { name: this.env.RESTAURANT_NAME, ...b, lines };
+    return this.bill(b);
   }
+  // The running bill, or null while nothing has been accepted.
+  openBill(tableId) {
+    const b = this.row("SELECT * FROM bills WHERE table_id=? AND closed_at IS NULL", tableId), bill = b && this.bill(b);
+    return bill?.lines.length ? bill : null;
+  }
+  // The one place a bill is added up. Only accepted food counts.
+  bill(b) {
+    const s = this.settings(), lines = this.rows(`SELECT l.item_id AS id,l.name,l.price,SUM(l.qty) AS qty FROM lines l JOIN orders o ON o.id=l.order_id
+      WHERE o.bill_id=? AND l.removed=0 AND o.status IN ('cooking','served') GROUP BY l.item_id,l.name,l.price ORDER BY MIN(l.id)`, b.id);
+    const subtotal = lines.reduce((t, l) => t + l.price * l.qty, 0), taxRate = b.closed_at ? b.tax_rate : s.taxRate; // a closed bill keeps the tax it was paid with
+    const discount = Math.min(subtotal, b.discount_kind === "pct" ? Math.round(subtotal * b.discount / 100) : b.discount), tax = Math.round((subtotal - discount) * taxRate / 100);
+    return { name: this.env.RESTAURANT_NAME, pan: s.pan, vat: s.vat, id: b.id, number: b.number, table: b.table_name, at: b.closed_at || b.opened_at, paid: !!b.closed_at, method: b.method, lines,
+      subtotal, discount, percent: b.discount_kind === "pct" ? b.discount : 0, tax, taxRate, total: subtotal - discount + tax };
+  }
+  // Given when the first order is accepted, so the number is the same before and after paying.
+  numberBill(billId) { this.run("UPDATE bills SET number=(SELECT COALESCE(MAX(number),0)+1 FROM bills) WHERE id=? AND number IS NULL", billId); }
 
   /* ---------- guests ---------- */
 
@@ -176,8 +198,8 @@ export class Restaurant extends DurableObject {
     if (request.method === "GET") {
       if (!action) return json({ table: table.name, ...this.tableView(table.id) });
       if (action === "live") return this.connect(request, "table:" + table.id, this.tableView(table.id));
-      if (action === "invoice") { // only a phone that knows one of the bill's order ids can see the bill
-        const o = this.row("SELECT o.bill_id FROM orders o JOIN bills b ON b.id=o.bill_id WHERE o.id=? AND b.table_id=?", id || "", table.id);
+      if (action === "invoice") { // only a phone whose own order is on the bill can see it
+        const o = this.row("SELECT o.bill_id FROM orders o JOIN bills b ON b.id=o.bill_id WHERE o.id=? AND b.table_id=? AND o.status IN ('cooking','served')", id || "", table.id);
         if (!o) throw new Bad("Not found.", 404);
         return json(this.invoice(o.bill_id));
       }
@@ -224,10 +246,13 @@ export class Restaurant extends DurableObject {
     if (lines.length !== wanted.size) throw new Bad("Something you chose just ran out. Please check your order.", 409);
     const now = Date.now(), note = typeof b.note === "string" ? b.note.trim().slice(0, 200) : "";
     this.ctx.storage.transactionSync(() => {
+      // If everything so far was rejected, those guests may have left. Start a fresh bill, so nothing is shared with them.
+      this.run("UPDATE bills SET closed_at=?, total=0 WHERE table_id=? AND closed_at IS NULL AND number IS NULL AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.bill_id=bills.id AND o.status<>'rejected')", now, table.id);
       this.run("INSERT OR IGNORE INTO bills (table_id,table_name,opened_at) VALUES (?,?,?)", table.id, table.name, now);
       const bill = this.row("SELECT id FROM bills WHERE table_id=? AND closed_at IS NULL", table.id).id;
       this.run("INSERT INTO orders (id,bill_id,status,note,source,created_at,accepted_at) VALUES (?,?,?,?,?,?,?)", b.id, bill, status, note, status === "new" ? "guest" : "staff", now, status === "new" ? null : now);
       for (const l of lines) this.run("INSERT INTO lines (order_id,item_id,name,price,qty) VALUES (?,?,?,?,?)", b.id, l.id, l.name, l.price, wanted.get(l.id));
+      if (status !== "new") this.numberBill(bill);
     });
     this.changed(table.id);
   }
@@ -296,12 +321,13 @@ export class Restaurant extends DurableObject {
     if (m === "POST" && area === "orders") {
       const b = await this.body(request), from = { cooking: "new", rejected: "new", served: "cooking" }[b.status];
       if (!from) throw new Bad("Bad request.");
-      const o = this.row("SELECT o.status, b.table_id FROM orders o JOIN bills b ON b.id=o.bill_id WHERE o.id=?", idText);
+      const o = this.row("SELECT o.status, o.bill_id, b.table_id FROM orders o JOIN bills b ON b.id=o.bill_id WHERE o.id=?", idText);
       if (!o) throw new Bad("That order is gone.", 404);
       if (o.status === from) {
         const now = Date.now();
         this.run("UPDATE orders SET status=?, reason=?, accepted_at=COALESCE(?,accepted_at), served_at=COALESCE(?,served_at) WHERE id=?",
           b.status, b.status === "rejected" ? text(b.reason, "The reason", 120) : "", b.status === "cooking" ? now : null, b.status === "served" ? now : null, idText);
+        if (b.status === "cooking") this.numberBill(o.bill_id);
         this.changed(o.table_id);
       }
       return json({ ok: true });
@@ -325,17 +351,26 @@ export class Restaurant extends DurableObject {
       const table = this.row("SELECT id,name FROM tables WHERE id=?", id);
       if (!table) throw new Bad("No such table.", 404);
       if (action === "orders") { this.placeOrder(table, await this.body(request), "cooking"); return json({ ok: true }); }
+      if (action === "discount") {
+        const { kind, value } = await this.body(request), bill = this.openBill(id);
+        if (!bill) throw new Bad("There is no bill here yet.", 409);
+        if (!["rs", "pct"].includes(kind) || !Number.isInteger(value) || value < 0) throw new Bad("Type the discount as a whole number.");
+        if (value > (kind === "pct" ? 100 : bill.subtotal)) throw new Bad("The discount is bigger than the bill.");
+        this.run("UPDATE bills SET discount=?, discount_kind=? WHERE id=?", value, kind, bill.id);
+        this.changed(id);
+        return json(this.openBill(id));
+      }
       if (action === "close") {
-        const { method } = await this.body(request);
+        const { method, total: expected } = await this.body(request);
         if (!["cash", "qr", "card"].includes(method)) throw new Bad("Choose how they paid.");
-        const bill = this.row("SELECT id FROM bills WHERE table_id=? AND closed_at IS NULL", id);
+        const bill = this.row("SELECT * FROM bills WHERE table_id=? AND closed_at IS NULL", id);
         if (!bill) throw new Bad("That bill is already closed.", 409);
-        const orders = this.ordersWhere("b.id=?", bill.id);
-        if (orders.some((o) => o.status === "new")) throw new Bad("Accept or reject this table's new orders first.", 409);
-        const total = due(orders);
+        if (this.row("SELECT 1 AS x FROM orders WHERE bill_id=? AND status='new'", bill.id)) throw new Bad("Accept or reject this table's new orders first.", 409);
+        const { total, taxRate, lines } = this.bill(bill);
+        if (expected !== undefined && expected !== total) throw new Bad(`The bill just changed. It is now Rs. ${total}. Check it and try again.`, 409);
         this.ctx.storage.transactionSync(() => {
-          const number = total ? (this.row("SELECT MAX(number) AS n FROM bills").n || 0) + 1 : null; // empty bills get no number
-          this.run("UPDATE bills SET closed_at=?, total=?, method=?, number=? WHERE id=?", Date.now(), total, method, number, bill.id);
+          if (lines.length) this.numberBill(bill.id); // empty bills get no number
+          this.run("UPDATE bills SET closed_at=?, total=?, method=?, tax_rate=? WHERE id=?", Date.now(), total, method, taxRate, bill.id);
           this.run("UPDATE orders SET status='served', served_at=COALESCE(served_at,?) WHERE bill_id=? AND status='cooking'", Date.now(), bill.id);
           this.run("DELETE FROM calls WHERE table_id=?", id);
         });
@@ -381,6 +416,8 @@ export class Restaurant extends DurableObject {
     }
 
     if (m === "GET" && area === "invoice") return json(this.invoice(id));
+    if (m === "GET" && area === "settings") { owner(); return json(this.settings()); }
+    if (m === "POST" && area === "settings") { owner(); return this.saveSettings(await this.body(request)); }
     if (m === "GET" && area === "sales") { owner(); return json(this.sales()); }
     if (m === "GET" && area === "export") { owner(); return this.csv(); }
     if (m === "POST" && area === "password") {
@@ -394,6 +431,16 @@ export class Restaurant extends DurableObject {
     throw new Bad("Not found.", 404);
   }
 
+  saveSettings(b) {
+    const s = this.settings(), number = (v, label) => { const t = String(v ?? "").trim(); if (!/^[0-9A-Za-z \/-]{0,30}$/.test(t)) throw new Bad(`${label} can only have letters and numbers.`); return t; };
+    if ("pan" in b) s.pan = number(b.pan, "The PAN");
+    if ("vat" in b) s.vat = number(b.vat, "The VAT number");
+    if ("taxRate" in b) { s.taxRate = Number(b.taxRate); if (!(s.taxRate >= 0 && s.taxRate <= 50)) throw new Bad("The tax must be a number from 0 to 50."); }
+    this.setMeta("settings", JSON.stringify(s));
+    this.changed(); for (const t of this.rows("SELECT id FROM tables")) this.tell("table:" + t.id, this.tableView(t.id));
+    return json(s);
+  }
+
   sales() {
     const since = midnight() - 29 * DAY, day = `date((closed_at+${NPT})/1000,'unixepoch')`, hour = `CAST(strftime('%H',(o.created_at+${NPT})/1000,'unixepoch') AS INTEGER)`;
     return {
@@ -402,17 +449,18 @@ export class Restaurant extends DurableObject {
       top: this.rows(`SELECT l.name, SUM(l.qty) AS qty, SUM(l.qty*l.price) AS total FROM bills b JOIN orders o ON o.bill_id=b.id JOIN lines l ON l.order_id=o.id
         WHERE b.closed_at>=? AND l.removed=0 AND o.status IN ('cooking','served') GROUP BY l.name ORDER BY qty DESC LIMIT 12`, since),
       hours: this.rows(`SELECT ${hour} AS hour, COUNT(*) AS orders FROM orders o WHERE o.created_at>=? AND o.status<>'rejected' GROUP BY hour ORDER BY hour`, since),
-      bills: this.rows("SELECT id,number,table_name AS \"table\",closed_at AS at,total,method FROM bills WHERE closed_at>=? AND total>0 ORDER BY closed_at DESC LIMIT 100", since),
+      bills: this.rows("SELECT id,number,table_name AS \"table\",closed_at AS at,total,method FROM bills WHERE closed_at>=? AND number IS NOT NULL ORDER BY closed_at DESC LIMIT 100", since),
     };
   }
   csv() {
-    const cell = (v) => { const s = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"`; }; // stops spreadsheet formulas
-    const rows = this.rows(`SELECT b.number, datetime((b.closed_at+${NPT})/1000,'unixepoch') AS closed, b.table_name, b.method, l.name, l.qty, l.price, l.qty*l.price AS total
+    const cell = (v) => { const s = String(v ?? ""); return `"${(typeof v !== "number" && /^[=+\-@\t\r]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"`; }; // stops spreadsheet formulas
+    const rows = this.rows(`SELECT b.id, b.number, datetime((b.closed_at+${NPT})/1000,'unixepoch') AS closed, b.table_name, b.method, l.name, l.qty, l.price, l.qty*l.price AS total
       FROM bills b JOIN orders o ON o.bill_id=b.id JOIN lines l ON l.order_id=o.id WHERE b.closed_at IS NOT NULL AND l.removed=0 AND o.status IN ('cooking','served') ORDER BY b.number, l.id`);
-    const out = [["Bill", "Closed (Nepal time)", "Table", "Paid by", "Item", "Quantity", "Price", "Total"], ...rows.map((r) => Object.values(r))];
+    const out = [["Bill", "Closed (Nepal time)", "Table", "Paid by", "Item", "Quantity", "Price", "Total"], ...rows.flatMap(({ id, ...r }, i) => {
+      if (rows[i + 1]?.id === id) return [Object.values(r)];
+      const b = this.invoice(id), extra = (name, n) => n ? [[r.number, r.closed, r.table_name, r.method, name, 1, n, n]] : []; // after the bill's last line
+      return [Object.values(r), ...extra("Discount", -b.discount), ...extra("Tax", b.tax)];
+    })];
     return new Response("\ufeff" + out.map((r) => r.map(cell).join(",")).join("\r\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="sales.csv"', "cache-control": "no-store" } });
   }
 }
-
-// Only accepted food counts towards a bill.
-const due = (orders) => orders.filter((o) => o.status === "cooking" || o.status === "served").reduce((s, o) => s + o.lines.reduce((t, l) => t + l.price * l.qty, 0), 0);

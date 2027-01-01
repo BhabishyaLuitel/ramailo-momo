@@ -1,4 +1,4 @@
-import { $, h, rs, sum, api, live, say, sheet, closeSheet, line, total, invoice, newId, kindTag, CALL } from "/common.js";
+import { $, h, rs, sum, api, live, say, sheet, closeSheet, line, total, invoice, newId, kindTag, CALL, printBill } from "/common.js";
 import { DOORS, makeCards, search, suggest } from "/cards.js";
 import { TASTE } from "/taste.js";
 import { picture, watchPictures } from "/pictures.js";
@@ -135,18 +135,19 @@ $("order").onclick = () => {
   const draw = () => {
     const list = chosen();
     if (!list.length) return closeSheet();
-    lines.replaceChildren(h("ul", { class: "lines basket" }, list.map((l) => h("li", {}, h("span", { class: "grow" }, l.name, h("span", { class: "soft num" }, rs(l.price * l.qty))), stepper(l.qty, (v) => { v ? cart.set(l.id, v) : cart.delete(l.id); drawMenu(); bar(); draw(); })))), total("This order", sum(list)));
+    lines.replaceChildren(h("ul", { class: "lines basket" }, list.map((l) => h("li", {}, h("span", { class: "grow" }, l.name, h("span", { class: "soft num" }, rs(l.price * l.qty))), stepper(l.qty, (v) => { v ? cart.set(l.id, v) : cart.delete(l.id); drawMenu(); bar(); draw(); })))), total("This order", sum(list)), view.taxRate ? h("p", { class: "soft" }, `${view.taxRate}% tax is added on the bill.`) : "");
   };
   draw();
   sheet(h("h2", {}, "Your order"), lines, h("label", {}, "Note for the kitchen (optional)", note), h("div", { class: "row", style: "margin-top:14px" }, h("button", { class: "grow", onclick: closeSheet }, "Back"), go));
 };
 function bill() {
-  const list = view.orders.filter((o) => o.status !== "rejected" || mine.includes(o.id));
+  const list = view.orders.filter((o) => o.status !== "rejected" || mine.includes(o.id)), b = view.bill, d = $("sheet"), at = billOpen ? d.scrollTop : 0;
   sheet(h("h2", {}, "My bill"),
-    ...(list.length ? list.map((o) => h("div", { style: "margin-top:10px" }, h("div", { class: "tag " + o.status }, o.status === "rejected" ? "Not accepted: " + o.reason : STATUS[o.status]), h("ul", { class: "lines" }, o.lines.map((l) => line(l))))) : [h("p", { class: "soft", style: "margin:10px 0" }, "Nothing ordered yet.")]),
-    total("Total so far", view.total), h("p", { class: "soft", style: "margin-bottom:12px" }, "Orders are added once the staff accept them."),
-    h("div", { class: "row" }, h("button", { class: "grow", onclick: closeSheet }, "Back to menu"), view.total ? h("button", { class: "main grow", onclick: () => calling() ? callSheet() : call("bill") }, calling()?.what === "bill" ? "Bill asked for" : "Ask for the bill") : null));
-  billOpen = true;
+    ...(list.length ? list.map((o) => h("p", { class: "placed" }, h("span", { class: "tag " + o.status }, o.status === "rejected" ? "Not accepted: " + o.reason : STATUS[o.status]), h("span", {}, o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ")))) : [h("p", { class: "soft", style: "margin:10px 0" }, "Nothing ordered yet.")]),
+    b ? invoice(b) : h("p", { class: "soft", style: "margin:12px 0" }, "The bill starts when the staff accept your order."),
+    b ? h("button", { class: "wide", style: "margin-bottom:10px", onclick: () => printBill(b) }, "Print or save as PDF") : null,
+    h("div", { class: "row" }, h("button", { class: "grow", onclick: closeSheet }, "Back to menu"), b ? h("button", { class: "main grow", onclick: () => calling() ? callSheet() : call("bill") }, calling()?.what === "bill" ? "Bill asked for" : "Ask for the bill") : null));
+  billOpen = true; d.scrollTop = at;
 }
 $("myBill").onclick = bill;
 
@@ -178,6 +179,9 @@ function showCall() { // the strip above the buttons, and a message when staff a
   if (callOpen) { if (c?.status === "done" && moved) closeSheet(); else if (c?.status !== was?.status || c?.at !== was?.at) callSheet(); }
 }
 
+function paidSheet(paid, order) {
+  sheet(invoice(paid), h("button", { class: "wide", onclick: () => printBill(paid) }, "Print or save as PDF"), rateBox(paid, order), h("button", { class: "main wide", onclick: closeSheet }, "Done"));
+}
 // After paying: tap a star for each dish. No name, no typing, and it can be skipped.
 function rateBox(paid, order) {
   return h("section", { class: "rate" }, h("h2", {}, "How was the food?"), h("p", { class: "soft" }, "Tap the stars if you like. We don't ask who you are."),
@@ -197,11 +201,14 @@ async function update(v) {
   // My orders are gone from the open bill: it was paid. Show the finished bill once.
   const done = mine.filter((id) => !seen.has(id));
   if (done.length) {
-    try {
-      const paid = await api(`t/${token}/invoice/${done.at(-1)}`);
-      mine = mine.filter((id) => !done.includes(id)); save();
-      if (paid.total) sheet(invoice(paid), rateBox(paid, done.at(-1)), h("button", { class: "main wide", onclick: closeSheet }, "Done"));
-    } catch (e) { if (e.status === 404) { mine = mine.filter((id) => !done.includes(id)); save(); } }
+    for (const id of done.reverse()) { // newest first. A rejected order opens no bill, so try the one before it.
+      try {
+        const paid = await api(`t/${token}/invoice/${id}`);
+        if (!mine.includes(id)) return; // another update already showed it
+        mine = mine.filter((x) => !done.includes(x)); save();
+        return paidSheet(paid, id);
+      } catch (e) { if (e.status !== 404) return; mine = mine.filter((x) => x !== id); save(); }
+    }
   }
 }
 

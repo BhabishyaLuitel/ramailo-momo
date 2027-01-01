@@ -103,7 +103,15 @@ export const when = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Asia
 // Why a guest calls the waiter, and how far along it is.
 export const CALL = { help: "Need help", water: "Water", cutlery: "Cutlery", bill: "Bring the bill" };
 export const METHOD = { cash: "Cash", qr: "QR payment", card: "Card" };
-export const invoice = (v) => h("div", { class: "invoice" }, h("h2", {}, v.name),
+// Subtotal, discount and tax show only when there is one.
+export const sums = (v) => { const row = (label, n) => h("div", { class: "sums" }, h("span", {}, label), h("span", { class: "num" }, n));
+  return [v.discount || v.tax ? row("Subtotal", rs(v.subtotal)) : null, v.discount ? row("Discount" + (v.percent ? ` (${v.percent}%)` : ""), "− " + rs(v.discount)) : null, v.tax ? row(`Tax (${v.taxRate}%)`, rs(v.tax)) : null, total("Total", v.total)]; };
+// The same bill for the guest, the staff and the printer, before and after paying.
+export const invoice = (v) => h("div", { class: "invoice" }, h("h2", {}, v.name), v.pan ? h("p", { class: "small" }, "PAN: " + v.pan) : null, v.vat ? h("p", { class: "small" }, "VAT no.: " + v.vat) : null,
   h("div", { class: "meta" }, h("div", {}, h("b", {}, "Bill " + (v.number ?? "")), h("div", {}, when(v.at))), h("b", {}, v.table)),
-  h("ul", { class: "lines" }, v.lines.map((l) => line(l))), total("Total", v.total), h("p", { class: "paid" }, `Paid by ${(METHOD[v.method] || "").replace("Cash", "cash").replace("Card", "card")}. Dhanyabaad!`),
-  h("p", { class: "small" }, "Order summary, not a tax invoice"));
+  h("table", {}, h("thead", {}, h("tr", {}, ["Item", "Qty", "Rate", "Amount"].map((t) => h("th", { scope: "col" }, t)))),
+    h("tbody", {}, v.lines.map((l) => h("tr", {}, h("td", {}, l.name), h("td", { class: "num" }, String(l.qty)), h("td", { class: "num" }, l.price.toLocaleString("en-IN")), h("td", { class: "num" }, (l.price * l.qty).toLocaleString("en-IN")))))),
+  sums(v), h("p", { class: "paid" }, v.paid ? `Paid by ${(METHOD[v.method] || "").replace("Cash", "cash").replace("Card", "card")}. Dhanyabaad!` : "Not paid yet"),
+  h("p", { class: "small" }, "This is not a tax invoice."));
+// The browser's own print window can also save a PDF. The title becomes the file name.
+export function printBill(v) { const t = document.title; document.title = `Bill ${v.number ?? ""} ${v.table}`; print(); document.title = t; }

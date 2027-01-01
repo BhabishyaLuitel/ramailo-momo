@@ -1,4 +1,4 @@
-import { $, h, rs, sum, count, api, live, say, sheet, closeSheet, menuList, line, total, invoice, newId, art, when, METHOD, KIND, kindTag, CALL } from "/common.js";
+import { $, h, rs, sum, count, api, live, say, sheet, closeSheet, menuList, line, total, invoice, newId, art, when, METHOD, KIND, kindTag, CALL, sums, printBill } from "/common.js";
 
 let role, board, skew = 0, tab = "orders", known = null, audio, worker, menuItems = [], menuVersion;
 const post = (path, data = {}) => api("staff/" + path, { method: "POST", data });
@@ -90,15 +90,25 @@ const tableOf = (id) => board.tables.find((t) => t.id === id);
 function showTable(id) {
   const t = tableOf(id), waiting = t.orders.some((o) => o.status === "new");
   sheet(h("h2", {}, t.name), ...(t.orders.length ? t.orders.map((o) => h("div", {}, o.status === "new" ? h("div", { class: "tag" }, "Not accepted yet") : null, h("ul", { class: "lines" }, o.lines.map((l) => { const li = line(l); li.append(h("button", { class: "quiet", "aria-label": "Take off " + l.name, onclick: () => ask("Take this off the bill?", `${l.qty} × ${l.name}, ${rs(l.price * l.qty)}`, "Take off", () => post(`lines/${l.id}/remove`)) }, "Take off")); return li; })))) : [h("p", { class: "soft", style: "margin:10px 0" }, "No orders yet.")]),
-    total("Total", t.total), h("div", { class: "row wrap" }, h("button", { onclick: closeSheet }, "Back"), h("button", { class: "grow", onclick: () => addTo(t) }, "Add dishes"), t.orders.length ? h("button", { class: "main grow", disabled: waiting, onclick: () => pay(id) }, waiting ? "Answer the new order first" : "Paid") : null));
+    t.bill ? sums(t.bill) : total("Total", 0), t.bill ? h("div", { class: "row", style: "margin-bottom:10px" }, h("button", { class: "grow", onclick: () => discount(id) }, t.bill.discount ? "Change discount" : "Discount"), h("button", { class: "grow", onclick: () => showBill(t.bill) }, "View or print bill")) : null,
+    h("div", { class: "row wrap" }, h("button", { onclick: closeSheet }, "Back"), h("button", { class: "grow", onclick: () => addTo(t) }, "Add dishes"), t.orders.length ? h("button", { class: "main grow", disabled: waiting, onclick: () => pay(id) }, waiting ? "Answer the new order first" : "Paid") : null));
+}
+function discount(id) {
+  const b = tableOf(id).bill; let kind = b.percent ? "pct" : "rs";
+  const value = h("input", { name: "value", type: "number", inputmode: "numeric", min: 0, step: 1, required: true, value: b.percent || b.discount || "" }), chips = h("div", { class: "chips" });
+  const show = () => chips.replaceChildren(...[["rs", "Rupees"], ["pct", "Percent (%)"]].map(([k, label]) => h("button", { type: "button", class: "chip", "aria-pressed": String(k === kind), onclick: () => { kind = k; show(); value.focus(); } }, label)));
+  const set = async (n) => { const bill = await post(`tables/${id}/discount`, { kind, value: n }), t = tableOf(id); t.bill = bill; t.total = bill.total; showTable(id); };
+  show();
+  sheet(h("h2", {}, "Discount for " + b.table), h("p", { class: "soft" }, `The food comes to ${rs(b.subtotal)}.`), submit(h("form", { class: "form" }, chips, h("label", {}, "How much off?", value), h("button", { class: "main big" }, "Save discount")), () => set(Number(value.value))),
+    h("div", { class: "row" }, h("button", { class: "grow", onclick: () => showTable(id) }, "Back"), b.discount ? h("button", { class: "quiet", onclick: act(() => set(0)) }, "Remove discount") : null));
 }
 function pay(id) {
   const t = tableOf(id);
-  const close = (method) => act(async () => { const v = await post(`tables/${id}/close`, { method }); v.total ? showBill(v) : closeSheet(); });
+  const close = (method) => act(async () => { const v = await post(`tables/${id}/close`, { method, total: t.total }); showBill(v); });
   if (!t.total) return ask(`Clear ${t.name}?`, "There is nothing to pay on this table.", "Clear table", () => post(`tables/${id}/close`, { method: "cash" }));
   sheet(h("h2", {}, `${t.name}: ${rs(t.total)}`), h("p", { class: "soft", style: "margin:4px 0 14px" }, "How did they pay? This closes the bill and sends it to the guest's phone."), h("div", { class: "gap" }, Object.entries(METHOD).map(([k, label]) => h("button", { class: "main big", onclick: close(k) }, label)), h("button", { onclick: closeSheet }, "Back")));
 }
-const showBill = (v) => sheet(invoice(v), h("div", { class: "row noprint" }, h("button", { class: "grow", onclick: () => print() }, "Print"), h("button", { class: "main grow", onclick: closeSheet }, "Done")));
+const showBill = (v) => sheet(invoice(v), h("div", { class: "row noprint" }, h("button", { class: "grow", onclick: () => printBill(v) }, "Print or save as PDF"), h("button", { class: "main grow", onclick: closeSheet }, "Done")));
 async function getMenu() { if (menuVersion !== board.menu || !menuItems.length) { menuItems = (await api("menu")).items; menuVersion = board.menu; } return menuItems; }
 async function addTo(t) {
   try {
@@ -157,9 +167,13 @@ function codesPage() {
     h("div", { class: "codes" }, board.tables.map((t) => h("div", { class: "code" }, h("strong", {}, board.name), code(t), h("h2", {}, t.name), h("p", {}, "Scan to see the menu and order"), h("div", { class: "row noprint", style: "justify-content:center" }, h("button", { class: "quiet", onclick: () => rename(t) }, "Rename"), h("button", { class: "quiet", onclick: () => ask(`New code for ${t.name}?`, "The printed code will stop working and you'll need to print this one again. Do this if someone is misusing the code.", "Make new code", () => post(`tables/${t.id}/newcode`)) }, "New code"), h("button", { class: "quiet", onclick: () => ask(`Remove ${t.name}?`, "Its printed code will stop working. Old bills are kept.", "Remove table", () => post(`tables/${t.id}/remove`)) }, "Remove")))))];
 }
 function rename(t) { sheet(h("h2", {}, "Rename " + t.name), submit(h("form", { class: "form" }, field("New name", { name: "name", value: t.name, maxlength: 30 }), h("button", { class: "main" }, "Save name")), async (d) => { await post(`tables/${t.id}/rename`, d); closeSheet(); })); }
-function settingsPage() {
+async function settingsPage() {
+  const s = role === "owner" && await api("staff/settings");
+  const save = async (d) => { await post("settings", d); say("Saved."); };
+  const billCard = () => h("section", { class: "card" }, h("h3", {}, "Bill details"), h("p", { class: "soft" }, "Leave these empty if you are not sure. Empty ones are not printed. Ask your accountant before adding tax."),
+    submit(h("form", { class: "form" }, field("PAN", { name: "pan", value: s.pan, maxlength: 30, required: false }), field("VAT number", { name: "vat", value: s.vat, maxlength: 30, required: false }), field("Tax added to the bill (%)", { name: "taxRate", type: "number", min: 0, max: 50, step: "any", value: s.taxRate || "", required: false }), h("button", {}, "Save bill details")), (d) => save({ ...d, taxRate: Number(d.taxRate) })));
   const change = (r, title, about) => h("section", { class: "card" }, h("h3", {}, title), h("p", { class: "soft" }, about), submit(h("form", { class: "form" }, field("New password", { name: "password", type: "password", minlength: 8, autocomplete: "new-password" }), h("button", {}, "Change password")), async (d) => { await post("password", { role: r, ...d }); say("Password changed."); draw(); }));
-  return [h("h2", {}, "Settings"), h("p", { class: "soft", style: "margin:4px 0 14px" }, `You are logged in as ${role}.`), role === "owner" ? h("div", { class: "sales" }, change("staff", "Staff password", "Staff can take orders, close bills and mark dishes finished. Changing it logs all staff out."), change("owner", "Owner password", "The owner can also see sales, change the menu and print codes.")) : null, h("button", { style: "margin-top:16px", onclick: act(async () => { await api("logout", { method: "POST", data: {} }); location.reload(); }) }, "Log out")];
+  return [h("h2", {}, "Settings"), h("p", { class: "soft", style: "margin:4px 0 14px" }, `You are logged in as ${role}.`), role === "owner" ? h("div", { class: "sales" }, billCard(), change("staff", "Staff password", "Staff can take orders, close bills and mark dishes finished. Changing it logs all staff out."), change("owner", "Owner password", "The owner can also see sales, change the menu and print codes.")) : null, h("button", { style: "margin-top:16px", onclick: act(async () => { await api("logout", { method: "POST", data: {} }); location.reload(); }) }, "Log out")];
 }
 
 /* ---------- login ---------- */
