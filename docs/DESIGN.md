@@ -43,7 +43,7 @@ One Cloudflare Durable Object holds the restaurant’s data and its live connect
 - **Popular** comes from what guests really paid for in the last 30 days. Until there are paid bills it shows the menu’s own best sellers.
 - **Taste lines** say how a kind of dish usually tastes, in our own words. They are not reviews.
 - **Stars are from our own guests.** After paying, a guest can tap 1 to 5 stars for each dish, with no name. Stars show once a dish has 3 ratings.
-- **Red and white.** This replaced black, maroon and gold.
+- **Black and red on white.** Black top bars, red boxes and buttons, white pages so the food photos and prices are easy to see.
 - **Steam comes from the food.** Each photo has the food’s position marked, so steam rises from there, strong on soup and none on fried snacks. Cold drops sit only on the glass. Both stop for people who switch off motion.
 - **Borrowed photos for now.** They come from Wikimedia Commons and Flickr under licences that allow business use, with credits on their own page. The owner’s own photos replace them.
 - **Membership waits.** It will always be optional.

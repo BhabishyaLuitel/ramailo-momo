@@ -31,7 +31,7 @@ Read `docs/MANUAL.md` for how people use it and `docs/DESIGN.md` for how it is b
 - Change the database only by adding to the end of `MIGRATIONS`. Never edit an old entry.
 - Show text with `h()` in `common.js`, never `innerHTML`, so nobody can inject code through a note or a dish name.
 - It must work on a cheap Android phone and on a laptop. Check both widths, about 390 and 1366 pixels.
-- Colours are red and white. Don't copy Coca-Cola's logo or lettering. The owner asked for real dish photos and small animations.
+- Colours are black and red on white pages: black top bars, red boxes and buttons. Don't copy Coca-Cola's logo or lettering. The owner asked for real dish photos and small animations.
 - Steam must rise from the food in the photo, not the background, and only on dishes served steaming. Cold drops sit only on the glass.
 - Photos from the internet must be CC0, public domain, CC BY or CC BY-SA, and credited in `art/photos.json`.
 - Any dish takes 4 taps or fewer to add. No screen has more than six boxes, and guests should not need to scroll on a phone.
