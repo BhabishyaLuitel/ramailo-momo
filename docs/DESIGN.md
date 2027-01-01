@@ -22,7 +22,7 @@ One Cloudflare Durable Object holds the restaurant’s data and its live connect
 | Live updates | WebSockets, with a check every 6 seconds if the network blocks them | Orders appear at once |
 | Passwords | Hashed, 600,000 rounds, with a secret kept outside the data | Follows [OWASP’s advice](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) |
 
-**Data kept:** dishes, photos, tables, bills, orders, the lines on each order, staff calls, star ratings and logins. Lines taken off a bill are kept and marked, so the owner’s records stay honest.
+**Data kept:** dishes, photos, tables, bills, orders, the lines on each order, staff calls, star ratings, feedback, settings and logins. Lines taken off a bill are kept and marked, so the owner’s records stay honest.
 
 **Free limits:** Cloudflare’s free plan allows [100,000 requests a day](https://developers.cloudflare.com/durable-objects/platform/pricing/), and past a limit it stops working until the next reset at 5:45 am Nepal time.
 
@@ -46,6 +46,12 @@ One Cloudflare Durable Object holds the restaurant’s data and its live connect
 - **Black and red on white.** Black top bars, red boxes and buttons, white pages so the food photos and prices are easy to see.
 - **Steam comes from the food.** Each photo has the food’s position marked, so steam rises from there, strong on soup and none on fried snacks. Cold drops sit only on the glass. Both stop for people who switch off motion.
 - **Borrowed photos for now.** They come from Wikimedia Commons and Flickr under licences that allow business use, with credits on their own page. The owner’s own photos replace them.
+- **One open call for each cabin.** More taps change nothing until staff press Done, so there are no duplicates.
+- **A bill gets its number when the first order is accepted,** so it is the same before and after paying. Rejected orders never join it. If every order was rejected, the next order starts a new bill.
+- **Paying closes the cabin.** One button does both, so nobody forgets the second step.
+- **A lost connection never loses an order.** The basket stays on the phone until the server shows the order, and sending again can't order twice.
+- **The same Google link for everyone.** Asking only happy guests for reviews is unfair and against Google's rules.
+- **Switches are checked on the server too,** not only hidden on screen.
 - **Membership waits.** It will always be optional.
 
 ## Plan and risks

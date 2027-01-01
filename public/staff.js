@@ -10,7 +10,8 @@ const ask = (title, body, yes, fn) => sheet(h("h2", {}, title), h("p", { class: 
 
 /* ---------- alerts ---------- */
 async function alertsOn() { // sound and notifications can only be switched on from a tap
-  audio ??= new AudioContext(); await audio.resume(); $("alerts").hidden = true; chime(); // so they hear that it works
+  audio ??= new AudioContext(); audio.onstatechange = () => { $("alerts").hidden = audio.state === "running"; }; // the button comes back if the browser pauses the sound
+  await audio.resume(); audio.onstatechange(); chime(); // so they hear that it works
   const awake = () => navigator.wakeLock?.request("screen").catch(() => {});
   awake(); document.addEventListener("visibilitychange", () => { if (!document.hidden) awake(); });
   try { await navigator.serviceWorker.register("/sw.js"); worker = await navigator.serviceWorker.ready; if (await Notification.requestPermission() !== "granted") say("Notifications are off, but this page will still ring."); } catch {}

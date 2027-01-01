@@ -6,10 +6,10 @@ import { picture, watchPictures } from "/pictures.js";
 const token = new URLSearchParams(location.search).get("t"), key = "guest:" + token;
 const load = () => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
 const saved = load(), cart = new Map(saved.cart || []);
-let mine = saved.mine || [], orderId = saved.orderId || newId(), menu = { items: [] }, view = null, billOpen = false, callOpen = false, lastCall, doneTimer, seen = null;
-const save = () => { try { localStorage.setItem(key, JSON.stringify({ cart: [...cart], mine, orderId })); } catch {} };
+let mine = saved.mine || [], orderId = saved.orderId || newId(), pending = saved.pending || null, menu = { items: [] }, view = null, billOpen = false, callOpen = false, orderOpen = false, lastCall, doneTimer, seen = null;
+const save = () => { try { localStorage.setItem(key, JSON.stringify({ cart: [...cart], mine, orderId, pending })); } catch {} };
 const STATUS = { new: "Waiting for staff", cooking: "Being prepared", served: "Served" };
-$("sheet").addEventListener("close", () => { billOpen = callOpen = false; });
+$("sheet").addEventListener("close", () => { billOpen = callOpen = orderOpen = false; });
 
 /* ---------- menu ---------- */
 let cards = [], cameFromHome = false;
@@ -118,27 +118,39 @@ function bar() {
 $("find").oninput = drawMenu; $("veg").onchange = drawMenu;
 
 /* ---------- ordering ---------- */
+// pending is what was last sent. On bad internet the order can arrive while the answer gets lost, so
+// nothing leaves the basket until the server shows that order. Dishes added since then stay in the basket.
+function settle(v, sure) {
+  if (!pending || !(sure || v.orders.some((o) => o.id === pending.id))) return;
+  for (const [id, qty] of pending.items) { const left = (cart.get(id) || 0) - qty; left > 0 ? cart.set(id, left) : cart.delete(id); }
+  mine = [...mine, pending.id].slice(-20); pending = null; orderId = newId(); save(); drawMenu();
+  if (orderOpen) { orderOpen = false; setTimeout(bill); }
+}
 $("order").onclick = () => {
   const note = h("input", { maxlength: 200, placeholder: "Less spicy, no onion…" });
   const go = h("button", { class: "main grow", onclick: async () => {
-    go.disabled = true; go.textContent = "Sending…";
+    go.disabled = true; go.textContent = "Sending…"; problem.hidden = true;
     try {
-      const v = await api(`t/${token}/orders`, { method: "POST", data: { id: orderId, note: note.value, items: chosen().map((i) => ({ id: i.id, qty: i.qty })) } });
-      mine = [...mine, orderId].slice(-20); orderId = newId(); cart.clear(); drawMenu(); update(v); bill();
+      if (pending) { update(await api("t/" + token)); if (!pending) return; } // did the last try get through after all?
+      const items = chosen().map((i) => ({ id: i.id, qty: i.qty }));
+      pending = { id: orderId, items: items.map((i) => [i.id, i.qty]) }; save();
+      const v = await api(`t/${token}/orders`, { method: "POST", data: { id: orderId, note: note.value, items } });
+      settle(v, true); update(v);
     } catch (e) {
-      go.disabled = false; go.textContent = "Send order";
-      if (e.status === 409) { closeSheet(); await loadMenu().catch(() => {}); }
-      say(e.message);
+      if (e.status >= 400 && e.status < 500) { pending = null; save(); } // the server said no, so it wasn't ordered
+      if (e.status === 409) { closeSheet(); say(e.message); return loadMenu().catch(() => {}); }
+      go.disabled = false; go.textContent = "Send again"; problem.hidden = false; problem.textContent = `${e.message} Your order is NOT confirmed yet. It is saved on this phone, and sending again won't order twice.`;
     }
   } }, "Send order");
-  const lines = h("div");
+  const lines = h("div"), problem = h("p", { class: "note", role: "alert", hidden: true });
   const draw = () => {
     const list = chosen();
     if (!list.length) return closeSheet();
     lines.replaceChildren(h("ul", { class: "lines basket" }, list.map((l) => h("li", {}, h("span", { class: "grow" }, l.name, h("span", { class: "soft num" }, rs(l.price * l.qty))), stepper(l.qty, (v) => { v ? cart.set(l.id, v) : cart.delete(l.id); drawMenu(); bar(); draw(); })))), total("This order", sum(list)), view.taxRate ? h("p", { class: "soft" }, `${view.taxRate}% tax is added on the bill.`) : "");
   };
   draw();
-  sheet(h("h2", {}, "Your order"), lines, h("label", {}, "Note for the kitchen (optional)", note), h("div", { class: "row", style: "margin-top:14px" }, h("button", { class: "grow", onclick: closeSheet }, "Back"), go));
+  sheet(h("h2", {}, "Your order"), lines, h("label", {}, "Note for the kitchen (optional)", note), problem, h("div", { class: "row", style: "margin-top:14px" }, h("button", { class: "grow", onclick: closeSheet }, "Back"), go));
+  orderOpen = true;
 };
 function bill() {
   const list = view.orders.filter((o) => o.status !== "rejected" || mine.includes(o.id)), b = view.bill, d = $("sheet"), at = billOpen ? d.scrollTop : 0;
@@ -211,7 +223,7 @@ function rateBox(paid, order) {
 
 /* ---------- live updates ---------- */
 async function update(v) {
-  const before = seen; view = v; seen = new Map(v.orders.map((o) => [o.id, o.status]));
+  const before = seen; view = v; settle(v); seen = new Map(v.orders.map((o) => [o.id, o.status]));
   $("shut").hidden = v.open; showCall();
   if (v.menu !== menu.version && menu.items.length) loadMenu().catch(() => {});
   for (const o of v.orders) if (before && mine.includes(o.id) && before.get(o.id) === "new" && o.status !== "new") { navigator.vibrate?.(150); say(o.status === "rejected" ? "Sorry, we can't make this order: " + o.reason : "Your order is accepted. The kitchen is on it!"); }

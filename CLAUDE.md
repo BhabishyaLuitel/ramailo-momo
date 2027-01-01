@@ -26,7 +26,7 @@ Read `docs/MANUAL.md` for how people use it and `docs/DESIGN.md` for how it is b
 - Prices and totals always come from the server, never from a guest's phone.
 - An order joins the bill only after staff accept it. Rejecting needs a reason.
 - Guests give no name, phone number or login. Ask before adding anything that collects personal data.
-- Bills must say "not a tax invoice". This is not IRD-approved billing software.
+- Bills are titled "Bill" and must say "not a tax invoice". PAN, VAT number and tax stay empty unless the owner fills them in. This is not IRD-approved billing software.
 - Never put passwords, `SETUP_CODE` or `.dev.vars` in git. The repository is public.
 - Change the database only by adding to the end of `MIGRATIONS`. Never edit an old entry.
 - Show text with `h()` in `common.js`, never `innerHTML`, so nobody can inject code through a note or a dish name.
@@ -40,7 +40,8 @@ Read `docs/MANUAL.md` for how people use it and `docs/DESIGN.md` for how it is b
 
 ## Where it stands
 
-- Built and tested on simulated devices: guest ordering, staff board, bills, sales, menu editing, photos, QR cards.
+- Built and tested on simulated devices: guest ordering, staff board, calls, bills, discounts, feedback, sales, menu editing, photos, QR cards.
 - There are four cabins: 11, 12, 13 and 14. The owner adds other tables in the app.
 - Still to do: put it on Cloudflare, replace the borrowed photos with the restaurant's own, print the cards, and try it for three days.
-- For later: membership (always optional), discount schemes, online payment, alerts while the page is closed, moving a bill to another table.
+- Call waiter, Bill and Feedback each have an owner switch in Settings. The server must refuse a part that is off.
+- What comes later is in `ROADMAP.md`. Don't build it without asking.

@@ -1,5 +1,5 @@
 // npm run show: runs the app on this computer so phones on the same Wi-Fi can use it.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
@@ -14,15 +14,30 @@ const score = ({ name }) => (/wi-?fi|wlan|wireless/i.test(name) ? 0 : /virtual|v
 found.sort((a, b) => score(a) - score(b));
 const address = process.env.SHOW_IP || found[0]?.address;
 
+const alive = () => fetch(`http://localhost:${port}/api/menu`, { signal: AbortSignal.timeout(8000) }).then((r) => r.ok, () => false);
+if (await alive()) { console.log(`\n  The app is already running: http://localhost:${port}/staff\n`); process.exit(0); }
 console.log("\n  Starting Ramailo Momo...\n");
-const server = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--ip", "0.0.0.0", "--port", String(port), "--show-interactive-dev-session=false", ...(address ? ["--var", `SHOW_ADDRESS:http://${address}:${port}`] : [])], { stdio: ["ignore", "ignore", "inherit"] });
-process.on("SIGINT", () => server.kill());
-server.on("exit", (n) => { if (n) console.error("\n  The app stopped. If another copy is already open, close it first.\n"); process.exit(n ?? 0); });
+let server, started = false, closing = false;
+const start = () => { server = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--ip", "0.0.0.0", "--port", String(port), "--show-interactive-dev-session=false", ...(address ? ["--var", `SHOW_ADDRESS:http://${address}:${port}`] : [])], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, WRANGLER_HIDE_BANNER: "true" } }); };
+const stop = () => { if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"]); else server.kill(); };
+process.on("SIGINT", () => { closing = true; stop(); process.exit(0); });
+start();
+// If the app stops or freezes, for example when the laptop runs out of memory, start it again. Orders are saved on disk.
+let missed = 0;
+setInterval(async () => {
+  if (!started || closing) return;
+  missed = await alive() ? 0 : missed + 1;
+  if (missed < 2 && server.exitCode === null) return;
+  console.log("  The app stopped answering. Starting it again...");
+  stop(); missed = -3; start(); // gives it time to start
+}, 5000);
 
 for (let i = 0; i < 120; i++) {
-  try { if ((await fetch(`http://localhost:${port}/api/menu`)).ok) break; } catch {}
+  if (started = await alive()) break;
+  if (server.exitCode !== null) break;
   await new Promise((r) => setTimeout(r, 500));
 }
+if (!started) { console.error("\n  The app did not start. Close other programs and try again.\n"); stop(); process.exit(1); }
 console.log(`  Laptop (owner):   http://localhost:${port}/staff
   Setup code:       ${code}   (only needed the first time)
 ${address ? `  Phones:           http://${address}:${port}   (same Wi-Fi as this laptop)

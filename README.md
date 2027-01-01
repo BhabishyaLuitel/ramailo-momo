@@ -48,6 +48,7 @@ A second restaurant needs its own object name in `src/index.js`. Each one keeps 
 
 ## Limits to know
 
+- What comes next is in [ROADMAP.md](ROADMAP.md).
 - The bill is an order summary, **not a tax invoice**. Check IRD rules before using it as one.
 - If the internet is down, ordering stops. Keep a paper pad ready.
 - `demo/` is a copy of the first demo, which is live from the `gh-pages` branch. It uses public test servers and has no login.

@@ -6,9 +6,9 @@ How guests, staff and the owner use the app. For how it is built, see [the desig
 
 | Who | Can do |
 | --- | --- |
-| Guest | Scan the table code, tap a picture to find a dish, search the menu, get help choosing, show veg dishes only, order with a note, watch the order and the bill, call staff, ask for the bill, get the finished bill on their phone, give stars to what they ate |
-| Staff | See new orders with a ring and a notification, accept or reject with a reason, mark dishes served, add dishes for a guest, take a dish off a bill, close a bill as cash, QR or card, mark a dish finished, stop and start orders |
-| Owner | Everything staff can do, plus change the menu, prices and photos, see sales, download sales for Excel, add tables, print codes and change passwords |
+| Guest | Scan the table code, tap a picture to find a dish, search the menu, get help choosing, show veg dishes only, order with a note, watch the order and the bill, call the waiter for help, water, cutlery or the bill, see and print the bill, give stars and a comment after paying |
+| Staff | See new orders with a ring and a notification, accept or reject with a reason, mark dishes served, add dishes for a guest, answer calls with On my way and Done, take a dish off a bill, give a discount, print a bill, close a bill as cash, QR or card, mark a dish finished, stop and start orders |
+| Owner | Everything staff can do, plus change the menu, prices and photos, see sales and feedback, turn parts on or off, download sales for Excel, add tables, print codes and change passwords |
 
 These are left for later: membership, discount schemes, online payment, alerts while the page is closed, moving a bill to another table, and official tax bills.
 
@@ -17,7 +17,7 @@ These are left for later: membership, discount schemes, online payment, alerts w
 ### Start of the day
 
 1. Open the staff page on the laptop and log in with the staff password.
-2. Click **Turn on alerts** and allow notifications. Without this, the laptop won’t ring.
+2. Click **Enable sound** and allow notifications. You will hear a test ring. Without this, the laptop won’t ring. Do it again if the page is reloaded.
 3. Check that the button at the top says **Taking orders**.
 4. Keep the page open and the laptop plugged in all day.
 
@@ -28,10 +28,19 @@ These are left for later: membership, discount schemes, online payment, alerts w
 3. If you can’t make it, press **Reject** and choose a reason. The guest sees the reason.
 4. When the food is on the table, press **Served**.
 
+### When a guest calls
+
+1. The laptop rings and a yellow bar shows the cabin, what they need and how long they have waited. It stays on top of every page.
+2. Press **On my way**. The guest sees it.
+3. Press **Done** when you have helped them. Each cabin has one open call at a time.
+
 ### When a guest pays
 
+To give a discount, open **See bill**, press **Discount** and type rupees or a percent. **View or print bill** opens a copy to print before they pay.
+
+
 1. Press **Paid** on their bill and choose cash, QR payment or card.
-2. The finished bill appears on your screen and on the guest’s phone. The table is free again.
+2. The finished bill appears on your screen and on the guest’s phone. The table is free again, and the next guests see nothing from this bill.
 
 ### Other things you’ll need
 
@@ -48,6 +57,10 @@ Log in with the owner password to see three extra parts: **Sales**, **QR codes**
 - **Change a price or a name:** open **Menu**, find the dish and press **Edit**. Guests see the change straight away. Old bills keep the old price.
 - **Add a photo:** press **Edit**, then choose a photo. Take it in daylight, from above or slightly to the side, with the dish filling the picture. Your photo replaces the borrowed one for that dish. Until you add your own, guests see free photos from the internet that show the kind of dish, not your plate.
 - **See how business is going:** **Sales** shows each day, best sellers, busy hours and how people paid. **Download for Excel** gives every sale.
+- **See what guests think:** **Feedback** shows the average and every comment, with the table and time.
+- **Ask for Google reviews:** open **Settings** and paste your Google review link. Every guest sees it after paying, whatever stars they give. Leave it empty to hide it.
+- **Turn a part off:** in **Settings**, switch off **Call waiter**, **Bill** or **Feedback**. It disappears for guests and staff at once, and nothing is deleted. With **Bill** off, staff press **Finish** when guests leave.
+- **Put a PAN, VAT number or tax on the bill:** in **Settings**. Leave them empty unless your accountant tells you to fill them in. Tax is added on top of the menu prices.
 - **Add a table:** open **QR codes**, type its name and press **Add table**.
 - **Someone is misusing a table’s code:** press **New code** and print that table’s card again.
 - **Someone leaves the job:** open **Settings** and change the staff password. This logs every staff device out.
@@ -71,6 +84,7 @@ Things that are different when it runs this way:
 - Staff can log in only on the laptop, not on a phone.
 - Scanning works from the phone's camera app, not from the button inside the page.
 - The codes stop working when the black window closes, or if the laptop's Wi-Fi address changes. Don't print them for the tables.
+- If the app crashes, it starts itself again in about 15 seconds. Orders are kept. Close other programs if this happens often.
 - If a phone can't open the page, the Wi-Fi may be blocking phones from reaching the laptop. Turn on a phone's hotspot, connect the laptop to it and start again.
 - Orders and passwords stay on the laptop, in the `.wrangler` folder. They don't move to the real website.
 

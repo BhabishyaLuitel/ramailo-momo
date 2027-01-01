@@ -18,7 +18,7 @@ export function h(tag, props = {}, ...kids) {
 export async function api(path, { method = "GET", data, file } = {}) {
   let res;
   try {
-    res = await fetch("/api/" + path, { method, body: file || (data && JSON.stringify(data)), headers: data ? { "content-type": "application/json" } : {} });
+    res = await fetch("/api/" + path, { method, body: file || (data && JSON.stringify(data)), headers: data ? { "content-type": "application/json" } : {}, signal: AbortSignal.timeout?.(file ? 60000 : 15000) });
   } catch { throw Object.assign(new Error("No internet. Check the connection and try again."), { status: 0 }); }
   const out = await res.json().catch(() => ({ error: "Something went wrong. Please try again." }));
   if (!res.ok) throw Object.assign(new Error(out.error), { status: res.status });
@@ -36,6 +36,7 @@ export function live(path, readPath, onmessage, onstate) {
     ws.onclose = (e) => {
       up = false;
       if (e.code === 4001) return location.reload();
+      setTimeout(ask, 300); // says "Not connected" at once if the internet is gone
       setTimeout(connect, wait); wait = Math.min(wait * 2, 15000);
     };
   };
@@ -43,10 +44,11 @@ export function live(path, readPath, onmessage, onstate) {
   connect();
   setInterval(() => {
     if (!up) return document.hidden && path.startsWith("t/") ? null : ask();
-    if (Date.now() - last > 70000) return ws.close(); // the line went dead without saying so
-    if (Date.now() - last > 25000) ws.send("ping");
+    if (Date.now() - last > 30000) { up = false; ws.close(); return ask(); } // the line went dead without saying so
+    if (Date.now() - last > 12000) ws.send("ping");
   }, 6000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) ask(); });
+  addEventListener("offline", () => onstate(false)); addEventListener("online", ask);
 }
 
 let timer;
@@ -115,4 +117,9 @@ export const invoice = (v) => h("div", { class: "invoice" }, h("h2", {}, v.name)
   sums(v), h("p", { class: "paid" }, v.paid ? `Paid by ${(METHOD[v.method] || "").replace("Cash", "cash").replace("Card", "card")}. Dhanyabaad!` : "Not paid yet"),
   h("p", { class: "small" }, "This is not a tax invoice."));
 // The browser's own print window can also save a PDF. The title becomes the file name.
-export function printBill(v) { const t = document.title; document.title = `Bill ${v.number ?? ""} ${v.table}`; print(); document.title = t; }
+export function printBill(v) {
+  const t = document.title, paper = h("div", { class: "printing" }, invoice(v));
+  document.querySelector(".printing")?.remove(); document.body.append(paper); document.title = `Bill ${v.number ?? ""} ${v.table}`;
+  addEventListener("afterprint", () => { paper.remove(); document.title = t; }, { once: true });
+  print();
+}

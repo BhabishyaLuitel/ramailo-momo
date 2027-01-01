@@ -99,4 +99,5 @@ dialog::backdrop { background: rgb(30 5 8 / .55); } dialog h2 { font-size: 1.6re
   .board { grid-template-columns: repeat(3, 1fr); gap: 22px; } .sales { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .ping { animation: none; } }
-@media print { body { background: #fff; } .top, .nav, .noprint, .say, .ping { display: none !important; } .shell { display: block; } .codes { grid-template-columns: 1fr 1fr; } dialog[open] { position: static; background: #fff; border: 0; width: 100%; max-height: none; overflow: visible; padding: 0; } dialog[open] > :not(.invoice) { display: none; } .invoice { border: 0; max-width: 420px; margin: 0 auto; padding: 0; break-inside: avoid; } body:has(dialog[open]) :is(.work, .head, .page, .bar, .bad) { display: none !important; } }
+.printing { display: none; }
+@media print { body { background: #fff; } .top, .nav, .noprint, .say, .ping { display: none !important; } .shell { display: block; } .codes { grid-template-columns: 1fr 1fr; } .printing { display: block; } .invoice { border: 0; max-width: 420px; margin: 0 auto; padding: 0; } .invoice tr { break-inside: avoid; } body:has(.printing) > :not(.printing) { display: none !important; } }
