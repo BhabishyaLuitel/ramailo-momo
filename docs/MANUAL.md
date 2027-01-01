@@ -38,7 +38,6 @@ These are left for later: membership, discount schemes, online payment, alerts w
 
 To give a discount, open **See bill**, press **Discount** and type rupees or a percent. **View or print bill** opens a copy to print before they pay.
 
-
 1. Press **Paid** on their bill and choose cash, QR payment or card.
 2. The finished bill appears on your screen and on the guest’s phone. The table is free again, and the next guests see nothing from this bill.
 
