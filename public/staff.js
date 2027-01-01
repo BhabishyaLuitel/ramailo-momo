@@ -57,7 +57,7 @@ function update(b) {
 $("openBtn").onclick = () => ask(board.open ? "Stop taking orders?" : "Start taking orders?", board.open ? "Guests can see the menu but can't order. You can still add orders yourself." : "Guests will be able to order from their phones again.", board.open ? "Stop orders" : "Start orders", () => post("open", { open: !board.open }));
 
 /* ---------- pages ---------- */
-const PAGES = { orders: ["Orders", ordersPage], tables: ["Tables", tablesPage], menu: ["Menu", menuPage], sales: ["Sales", salesPage, true], codes: ["QR codes", codesPage, true], settings: ["Settings", settingsPage] };
+const PAGES = { orders: ["Orders", ordersPage], tables: ["Tables", tablesPage], menu: ["Menu", menuPage], sales: ["Sales", salesPage, true], feedback: ["Feedback", feedbackPage, true], codes: ["QR codes", codesPage, true], settings: ["Settings", settingsPage] };
 function nav() {
   const n = fresh().length; document.title = (n ? `(${n}) ` : "") + "Staff";
   $("nav").replaceChildren(...Object.entries(PAGES).filter(([, p]) => !p[2] || role === "owner").map(([k, [label]]) => h("button", { "aria-current": tab === k ? "page" : null, onclick: () => open(k) }, h("span", {}, label, k === "orders" && n ? h("span", { class: "badge" }, String(n)) : null))));
@@ -159,6 +159,12 @@ async function salesPage() {
       box("Busy hours", meter(d.hours, (r) => hour(r.hour), (r) => r.orders, (r) => count(r.orders, "order"))), box("How people paid today", d.methods.length ? h("ul", { class: "lines" }, d.methods.map((r) => h("li", {}, h("b", {}, METHOD[r.method]), h("span", {}, count(r.bills, "bill")), h("span", { class: "num" }, rs(r.total))))) : h("p", { class: "soft" }, "No paid bills today."))),
     h("h2", { style: "margin:24px 0 6px" }, "Recent bills"), ...d.bills.map((b) => h("div", { class: "manage row" }, h("div", { class: "grow" }, h("b", {}, `${b.number}. ${b.table}`), h("div", { class: "soft" }, when(b.at))), h("span", { class: "num" }, rs(b.total)), h("button", { onclick: act(async () => showBill(await api("staff/invoice/" + b.id))) }, "View")))];
 }
+async function feedbackPage() {
+  const d = await api("staff/feedback"), stars = (n) => h("span", { class: "gold", role: "img", "aria-label": `${n} out of 5` }, "★".repeat(n), h("span", { class: "off" }, "★".repeat(5 - n)));
+  if (!d.count) return [h("h2", {}, "Feedback"), h("p", { class: "empty", style: "margin-top:12px" }, "What guests say after paying will show up here.")];
+  return [h("h2", {}, "Feedback"), h("p", { class: "average" }, h("b", {}, d.average.toFixed(1)), ` out of 5, from ${count(d.count, "bill")}`),
+    ...d.list.map((f) => h("article", { class: "manage" }, h("div", { class: "row wrap" }, stars(f.stars), h("b", { class: "grow" }, f.table), h("span", { class: "soft" }, `${when(f.at)}, bill ${f.number ?? "-"}`)), f.comment ? h("p", { class: "said" }, f.comment) : null))];
+}
 function codesPage() {
   const local = board.address || /^(localhost|127\.)/.test(location.hostname);
   const code = (t) => { const q = qrcode(0, "M"); q.addData(`${board.address || location.origin}/?t=${t.token}`, "Byte"); q.make(); const d = h("div"); d.innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); return d.firstElementChild; };
@@ -173,7 +179,9 @@ async function settingsPage() {
   const billCard = () => h("section", { class: "card" }, h("h3", {}, "Bill details"), h("p", { class: "soft" }, "Leave these empty if you are not sure. Empty ones are not printed. Ask your accountant before adding tax."),
     submit(h("form", { class: "form" }, field("PAN", { name: "pan", value: s.pan, maxlength: 30, required: false }), field("VAT number", { name: "vat", value: s.vat, maxlength: 30, required: false }), field("Tax added to the bill (%)", { name: "taxRate", type: "number", min: 0, max: 50, step: "any", value: s.taxRate || "", required: false }), h("button", {}, "Save bill details")), (d) => save({ ...d, taxRate: Number(d.taxRate) })));
   const change = (r, title, about) => h("section", { class: "card" }, h("h3", {}, title), h("p", { class: "soft" }, about), submit(h("form", { class: "form" }, field("New password", { name: "password", type: "password", minlength: 8, autocomplete: "new-password" }), h("button", {}, "Change password")), async (d) => { await post("password", { role: r, ...d }); say("Password changed."); draw(); }));
-  return [h("h2", {}, "Settings"), h("p", { class: "soft", style: "margin:4px 0 14px" }, `You are logged in as ${role}.`), role === "owner" ? h("div", { class: "sales" }, billCard(), change("staff", "Staff password", "Staff can take orders, close bills and mark dishes finished. Changing it logs all staff out."), change("owner", "Owner password", "The owner can also see sales, change the menu and print codes.")) : null, h("button", { style: "margin-top:16px", onclick: act(async () => { await api("logout", { method: "POST", data: {} }); location.reload(); }) }, "Log out")];
+  const reviewCard = () => h("section", { class: "card" }, h("h3", {}, "Google review link"), h("p", { class: "soft" }, "Every guest sees this link after paying, whatever stars they give. Leave it empty to hide it."),
+    submit(h("form", { class: "form" }, field("Link", { name: "review", type: "url", value: s.review, maxlength: 500, required: false, placeholder: "https://" }), h("button", {}, "Save link")), save));
+  return [h("h2", {}, "Settings"), h("p", { class: "soft", style: "margin:4px 0 14px" }, `You are logged in as ${role}.`), role === "owner" ? h("div", { class: "sales" }, billCard(), reviewCard(), change("staff", "Staff password", "Staff can take orders, close bills and mark dishes finished. Changing it logs all staff out."), change("owner", "Owner password", "The owner can also see sales, change the menu and print codes.")) : null, h("button", { style: "margin-top:16px", onclick: act(async () => { await api("logout", { method: "POST", data: {} }); location.reload(); }) }, "Log out")];
 }
 
 /* ---------- login ---------- */

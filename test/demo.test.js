@@ -71,3 +71,26 @@ test("guests whose orders were all rejected can't see the next guests' bill", as
   await post("staff/orders/" + next, { status: "cooking" }, staff); await post(`staff/tables/${t.id}/close`, { method: "cash" }, staff);
   assert.equal((await call(`t/${t.token}/invoice/${first}`)).status, 404);
 });
+async function visit(t, ...items) { // order, accept and pay. Gives back the order's id.
+  const o = id(); await post(`t/${t.token}/orders`, { id: o, items: items.map((i) => ({ id: i.id, qty: 1 })) });
+  await post("staff/orders/" + o, { status: "cooking" }, staff); await post(`staff/tables/${t.id}/close`, { method: "cash" }, staff); return o;
+}
+test("feedback: after paying only, once for each bill, and only the owner reads it", async () => {
+  const t = cabins[3], open = id(), say = (d, x = t) => post(`t/${x.token}/feedback`, d);
+  await post(`t/${t.token}/orders`, { id: open, items: [{ id: dish("Milk Tea").id, qty: 1 }] });
+  assert.equal((await say({ order: open, stars: 5 })).status, 404, "not before paying");
+  await post("staff/orders/" + open, { status: "cooking" }, staff); await post(`staff/tables/${t.id}/close`, { method: "cash" }, staff);
+  for (const stars of [0, 6, 2.5, "5"]) assert.equal((await say({ order: open, stars })).status, 400);
+  assert.equal((await say({ order: open, stars: 1 }, cabins[0])).status, 404, "not from another cabin");
+  await say({ order: open, stars: 1 }); assert.equal((await say({ order: open, stars: 2, comment: "<b>Cold</b> tea" })).status, 200);
+  await say({ order: await visit(t, dish("Milk Tea")), stars: 5 });
+  assert.equal((await call("staff/feedback", { cookie: staff })).status, 403);
+  const f = (await call("staff/feedback", { cookie: owner })).out;
+  assert.deepEqual([f.count, f.average, f.list.map((x) => [x.table, x.stars, x.comment])], [2, 3.5, [["Cabin 14", 5, ""], ["Cabin 14", 2, "<b>Cold</b> tea"]]]);
+});
+test("the Google link is the same for every guest and must be a safe link", async () => {
+  for (const review of ["javascript:alert(1)", "http://g.page/x", "g.page/x"]) assert.equal((await post("staff/settings", { review }, owner)).status, 400, review);
+  await post("staff/settings", { review: "https://g.page/r/test/review" }, owner);
+  for (const t of cabins) assert.equal((await view(t)).review, "https://g.page/r/test/review");
+  await post("staff/settings", { review: "" }, owner); assert.equal((await view(cabins[0])).review, "");
+});

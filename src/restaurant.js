@@ -37,10 +37,13 @@ const MIGRATIONS = [`
   ALTER TABLE bills ADD COLUMN discount INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE bills ADD COLUMN discount_kind TEXT NOT NULL DEFAULT 'rs';
   ALTER TABLE bills ADD COLUMN tax_rate REAL NOT NULL DEFAULT 0;
+`, `
+  CREATE TABLE feedback (bill_id INTEGER PRIMARY KEY, table_name TEXT NOT NULL, stars INTEGER NOT NULL, comment TEXT NOT NULL, at INTEGER NOT NULL);
+  CREATE INDEX feedback_at ON feedback(at);
 `];
 const CALLS = ["help", "water", "cutlery", "bill"]; // why a guest calls the waiter. The words are in common.js.
 // What the owner can change. Empty tax details are left off the bill.
-const SETTINGS = { pan: "", vat: "", taxRate: 0 };
+const SETTINGS = { pan: "", vat: "", taxRate: 0, review: "" };
 
 class Bad extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 const json = (data, init) => Response.json(data, { ...init, headers: { "cache-control": "no-store", ...init?.headers } });
@@ -154,7 +157,7 @@ export class Restaurant extends DurableObject {
   }
   tableView(tableId) {
     const orders = this.ordersWhere("b.table_id=? AND b.closed_at IS NULL", tableId), bill = this.openBill(tableId);
-    return { orders, bill, total: bill?.total || 0, taxRate: this.settings().taxRate, call: this.row("SELECT what,status,at FROM calls WHERE table_id=?", tableId) || null,
+    return { orders, bill, total: bill?.total || 0, taxRate: this.settings().taxRate, review: this.settings().review, call: this.row("SELECT what,status,at FROM calls WHERE table_id=?", tableId) || null,
       open: this.meta("closed") !== "1", menu: Number(this.meta("menu") || 0) };
   }
   board() {
@@ -208,6 +211,14 @@ export class Restaurant extends DurableObject {
       if (this.meta("closed") === "1") throw new Bad("The kitchen isn't taking orders right now.", 409);
       this.placeOrder(table, await this.body(request), "new");
       return json(this.tableView(table.id));
+    }
+    if (request.method === "POST" && action === "feedback") { // one for each bill, from a phone that ordered on it, on the same day
+      const { order, stars, comment } = await this.body(request);
+      if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new Bad("Choose 1 to 5 stars.");
+      const b = typeof order === "string" && this.row(`SELECT b.id,b.table_name FROM orders o JOIN bills b ON b.id=o.bill_id WHERE o.id=? AND o.status='served' AND b.table_id=? AND b.closed_at>=?`, order, table.id, Date.now() - DAY);
+      if (!b) throw new Bad("You can send feedback after paying.", 404);
+      this.run("INSERT INTO feedback VALUES (?,?,?,?,?) ON CONFLICT(bill_id) DO UPDATE SET stars=excluded.stars, comment=excluded.comment, at=excluded.at", b.id, b.table_name, stars, typeof comment === "string" ? comment.trim().slice(0, 500) : "", Date.now());
+      return json({ ok: true });
     }
     if (request.method === "POST" && action === "rate") { // only for food this phone's bill really paid for, on the same day
       const { order, item, stars } = await this.body(request);
@@ -418,6 +429,8 @@ export class Restaurant extends DurableObject {
     if (m === "GET" && area === "invoice") return json(this.invoice(id));
     if (m === "GET" && area === "settings") { owner(); return json(this.settings()); }
     if (m === "POST" && area === "settings") { owner(); return this.saveSettings(await this.body(request)); }
+    if (m === "GET" && area === "feedback") { owner(); return json({ ...this.row("SELECT COUNT(*) AS count, AVG(stars) AS average FROM feedback"),
+      list: this.rows("SELECT f.bill_id AS id, b.number, f.table_name AS \"table\", f.stars, f.comment, f.at FROM feedback f JOIN bills b ON b.id=f.bill_id ORDER BY f.at DESC LIMIT 200") }); }
     if (m === "GET" && area === "sales") { owner(); return json(this.sales()); }
     if (m === "GET" && area === "export") { owner(); return this.csv(); }
     if (m === "POST" && area === "password") {
@@ -436,6 +449,10 @@ export class Restaurant extends DurableObject {
     if ("pan" in b) s.pan = number(b.pan, "The PAN");
     if ("vat" in b) s.vat = number(b.vat, "The VAT number");
     if ("taxRate" in b) { s.taxRate = Number(b.taxRate); if (!(s.taxRate >= 0 && s.taxRate <= 50)) throw new Bad("The tax must be a number from 0 to 50."); }
+    if ("review" in b) {
+      s.review = String(b.review ?? "").trim();
+      if (s.review && !(URL.canParse(s.review) && new URL(s.review).protocol === "https:" && s.review.length <= 500)) throw new Bad("Paste the whole link. It starts with https://");
+    }
     this.setMeta("settings", JSON.stringify(s));
     this.changed(); for (const t of this.rows("SELECT id FROM tables")) this.tell("table:" + t.id, this.tableView(t.id));
     return json(s);

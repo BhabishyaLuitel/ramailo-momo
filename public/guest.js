@@ -180,11 +180,26 @@ function showCall() { // the strip above the buttons, and a message when staff a
 }
 
 function paidSheet(paid, order) {
-  sheet(invoice(paid), h("button", { class: "wide", onclick: () => printBill(paid) }, "Print or save as PDF"), rateBox(paid, order), h("button", { class: "main wide", onclick: closeSheet }, "Done"));
+  sheet(invoice(paid), h("div", { class: "row" }, h("button", { class: "grow", onclick: () => printBill(paid) }, "Print or save as PDF"), h("button", { class: "main grow", onclick: () => feedback(paid, order) }, "Next")));
 }
-// After paying: tap a star for each dish. No name, no typing, and it can be skipped.
+// After paying: stars for the visit and a few words if they like. No name, and it can be skipped.
+function feedback(paid, order) {
+  let stars = 0;
+  const pickRow = h("div", { class: "pickstars large", role: "group", "aria-label": "Stars for your visit" }), box = h("div"), words = h("textarea", { maxlength: 500, rows: 3 });
+  const draw = () => { pickRow.replaceChildren(...[1, 2, 3, 4, 5].map((v) => h("button", { type: "button", class: v <= stars ? "lit" : "", "aria-label": `${v} out of 5`, "aria-pressed": String(v === stars), onclick: () => { stars = v; draw(); } }, "★"))); send.disabled = !stars; send.textContent = stars ? "Send" : "Tap a star first"; };
+  const send = h("button", { class: "main big wide", onclick: async () => {
+    send.disabled = true; send.textContent = "Sending…";
+    try { await api(`t/${token}/feedback`, { method: "POST", data: { order, stars, comment: words.value } }); box.replaceChildren(h("p", { class: "thanks" }, "Thank you! We got it.")); }
+    catch (e) { draw(); say("Not sent. " + e.message); }
+  } });
+  draw(); box.append(pickRow, h("label", {}, "Anything to tell us? (optional)", words), h("div", { style: "margin-top:12px" }, send));
+  sheet(h("h2", { style: "text-align:center" }, "How was your visit?"), box,
+    view.review ? h("a", { class: "btn wide", style: "margin-top:12px", href: view.review, target: "_blank", rel: "noopener noreferrer" }, "Review us on Google") : null, // the same for everyone, whatever they rate
+    h("details", {}, h("summary", {}, "Rate each dish (optional)"), rateBox(paid, order)), h("button", { class: "wide", onclick: closeSheet }, "Close"));
+}
+// A star for each dish, shown later on the menu.
 function rateBox(paid, order) {
-  return h("section", { class: "rate" }, h("h2", {}, "How was the food?"), h("p", { class: "soft" }, "Tap the stars if you like. We don't ask who you are."),
+  return h("section", { class: "rate" },
     [...new Map(paid.lines.map((l) => [l.id, l])).values()].map((l) => {
       const row = h("div", { class: "row wrap" }), draw = (n) => row.replaceChildren(h("span", { class: "grow" }, l.name), h("div", { class: "pickstars", role: "group", "aria-label": "Stars for " + l.name }, [1, 2, 3, 4, 5].map((v) => h("button", { type: "button", class: v <= n ? "lit" : "", "aria-label": `${v} out of 5`, "aria-pressed": String(v === n), onclick: async () => { draw(v); try { await api(`t/${token}/rate`, { method: "POST", data: { order, item: l.id, stars: v } }); } catch (e) { draw(n); say(e.message); } } }, "★"))));
       draw(0); return row;
