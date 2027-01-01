@@ -1,4 +1,4 @@
-import { $, h, rs, sum, api, live, say, sheet, closeSheet, line, total, invoice, newId, kindTag } from "/common.js";
+import { $, h, rs, sum, api, live, say, sheet, closeSheet, line, total, invoice, newId, kindTag, CALL } from "/common.js";
 import { DOORS, makeCards, search, suggest } from "/cards.js";
 import { TASTE } from "/taste.js";
 import { picture, watchPictures } from "/pictures.js";
@@ -6,10 +6,10 @@ import { picture, watchPictures } from "/pictures.js";
 const token = new URLSearchParams(location.search).get("t"), key = "guest:" + token;
 const load = () => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
 const saved = load(), cart = new Map(saved.cart || []);
-let mine = saved.mine || [], orderId = saved.orderId || newId(), menu = { items: [] }, view = null, billOpen = false, seen = null;
+let mine = saved.mine || [], orderId = saved.orderId || newId(), menu = { items: [] }, view = null, billOpen = false, callOpen = false, lastCall, doneTimer, seen = null;
 const save = () => { try { localStorage.setItem(key, JSON.stringify({ cart: [...cart], mine, orderId })); } catch {} };
 const STATUS = { new: "Waiting for staff", cooking: "Being prepared", served: "Served" };
-$("sheet").addEventListener("close", () => { billOpen = false; });
+$("sheet").addEventListener("close", () => { billOpen = callOpen = false; });
 
 /* ---------- menu ---------- */
 let cards = [], cameFromHome = false;
@@ -145,14 +145,38 @@ function bill() {
   sheet(h("h2", {}, "My bill"),
     ...(list.length ? list.map((o) => h("div", { style: "margin-top:10px" }, h("div", { class: "tag " + o.status }, o.status === "rejected" ? "Not accepted: " + o.reason : STATUS[o.status]), h("ul", { class: "lines" }, o.lines.map((l) => line(l))))) : [h("p", { class: "soft", style: "margin:10px 0" }, "Nothing ordered yet.")]),
     total("Total so far", view.total), h("p", { class: "soft", style: "margin-bottom:12px" }, "Orders are added once the staff accept them."),
-    h("div", { class: "row" }, h("button", { class: "grow", onclick: closeSheet }, "Back to menu"), view.total ? h("button", { class: "main grow", disabled: view.call === "bill", onclick: () => call("bill") }, view.call === "bill" ? "Bill is coming" : "Ask for the bill") : null));
+    h("div", { class: "row" }, h("button", { class: "grow", onclick: closeSheet }, "Back to menu"), view.total ? h("button", { class: "main grow", onclick: () => calling() ? callSheet() : call("bill") }, calling()?.what === "bill" ? "Bill asked for" : "Ask for the bill") : null));
   billOpen = true;
 }
 $("myBill").onclick = bill;
-async function call(what) {
-  try { update(await api(`t/${token}/call`, { method: "POST", data: { what } })); say(what === "bill" ? "We've told the staff you'd like to pay." : "Someone is on the way."); } catch (e) { say(e.message); }
+
+/* ---------- call the waiter ---------- */
+const calling = () => view?.call && view.call.status !== "done" ? view.call : null;
+const CALL_STATE = { new: "Staff have been told", coming: "On the way", done: "Done" };
+async function call(what, button) {
+  if (button) { button.disabled = true; button.textContent = "Calling…"; }
+  try { const v = await api(`t/${token}/call`, { method: "POST", data: { what } }); billOpen = false; update(v); callSheet(); }
+  catch (e) { say("The waiter was not called. " + e.message); if (button) { button.disabled = false; button.textContent = CALL[what]; } }
 }
-$("help2").onclick = () => call("waiter");
+function callSheet() {
+  const c = calling(), steps = Object.keys(CALL_STATE);
+  billOpen = false;
+  sheet(...(c ? [h("h2", {}, CALL[c.what]), h("ol", { class: "steps" }, steps.map((s, i) => h("li", { class: i <= steps.indexOf(c.status) ? "on" : "" }, CALL_STATE[s]))), h("p", { class: "soft" }, "Need something else? You can call again when this is done.")]
+    : [h("h2", {}, "What do you need?"), h("div", { class: "two" }, Object.entries(CALL).map(([k, label]) => h("button", { class: "big answer", onclick: (e) => call(k, e.currentTarget) }, label)))]),
+    h("button", { class: "wide", style: "margin-top:14px", onclick: closeSheet }, "Back to menu"));
+  callOpen = true;
+}
+$("callBtn").onclick = $("callState").onclick = callSheet;
+function showCall() { // the strip above the buttons, and a message when staff answer
+  const c = view.call, was = lastCall, strip = $("callState"), moved = was && c && was.at === c.at && was.status !== c.status;
+  lastCall = c;
+  if (moved) { navigator.vibrate?.(150); say(c.status === "done" ? `${CALL[c.what]}: done. Call again any time.` : "A waiter is on the way."); }
+  if (calling()) { clearTimeout(doneTimer); doneTimer = null; strip.hidden = false; }
+  else if (c && moved) { strip.hidden = false; doneTimer = setTimeout(() => { strip.hidden = true; doneTimer = null; }, 30000); }
+  else if (!c || !doneTimer) strip.hidden = true;
+  if (c) { strip.textContent = `${CALL[c.what]}: ${CALL_STATE[c.status]}`; strip.className = "callstate " + c.status; }
+  if (callOpen) { if (c?.status === "done" && moved) closeSheet(); else if (c?.status !== was?.status || c?.at !== was?.at) callSheet(); }
+}
 
 // After paying: tap a star for each dish. No name, no typing, and it can be skipped.
 function rateBox(paid, order) {
@@ -166,7 +190,7 @@ function rateBox(paid, order) {
 /* ---------- live updates ---------- */
 async function update(v) {
   const before = seen; view = v; seen = new Map(v.orders.map((o) => [o.id, o.status]));
-  $("shut").hidden = v.open; $("help2").disabled = v.call === "waiter"; $("help2").textContent = v.call === "waiter" ? "Staff coming" : "Call staff";
+  $("shut").hidden = v.open; showCall();
   if (v.menu !== menu.version && menu.items.length) loadMenu().catch(() => {});
   for (const o of v.orders) if (before && mine.includes(o.id) && before.get(o.id) === "new" && o.status !== "new") { navigator.vibrate?.(150); say(o.status === "rejected" ? "Sorry, we can't make this order: " + o.reason : "Your order is accepted. The kitchen is on it!"); }
   bar(); if (billOpen) bill();

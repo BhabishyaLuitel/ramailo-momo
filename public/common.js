@@ -100,6 +100,8 @@ export function menuList(items, cart, onchange) {
 export const line = (l, price = true) => h("li", {}, h("b", { class: "num" }, l.qty + " ×"), h("span", {}, l.name), price && h("span", { class: "num" }, rs(l.price * l.qty)));
 export const total = (label, n) => h("div", { class: "total" }, h("span", {}, label), h("span", { class: "num" }, rs(n)));
 export const when = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Asia/Kathmandu", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+// Why a guest calls the waiter, and how far along it is.
+export const CALL = { help: "Need help", water: "Water", cutlery: "Cutlery", bill: "Bring the bill" };
 export const METHOD = { cash: "Cash", qr: "QR payment", card: "Card" };
 export const invoice = (v) => h("div", { class: "invoice" }, h("h2", {}, v.name),
   h("div", { class: "meta" }, h("div", {}, h("b", {}, "Bill " + (v.number ?? "")), h("div", {}, when(v.at))), h("b", {}, v.table)),

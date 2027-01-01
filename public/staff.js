@@ -1,6 +1,6 @@
-import { $, h, rs, sum, count, api, live, say, sheet, closeSheet, menuList, line, total, invoice, newId, art, when, METHOD, KIND, kindTag } from "/common.js";
+import { $, h, rs, sum, count, api, live, say, sheet, closeSheet, menuList, line, total, invoice, newId, art, when, METHOD, KIND, kindTag, CALL } from "/common.js";
 
-let role, board, tab = "orders", known = null, audio, worker, menuItems = [], menuVersion;
+let role, board, skew = 0, tab = "orders", known = null, audio, worker, menuItems = [], menuVersion;
 const post = (path, data = {}) => api("staff/" + path, { method: "POST", data });
 // Runs a button's work: stops double taps and shows any problem.
 const act = (fn) => async (e) => { const b = e?.currentTarget; if (b) b.disabled = true; try { await fn(); } catch (err) { say(err.message); } if (b) b.disabled = false; };
@@ -10,7 +10,7 @@ const ask = (title, body, yes, fn) => sheet(h("h2", {}, title), h("p", { class: 
 
 /* ---------- alerts ---------- */
 async function alertsOn() { // sound and notifications can only be switched on from a tap
-  audio ??= new AudioContext(); audio.resume(); $("alerts").hidden = true;
+  audio ??= new AudioContext(); await audio.resume(); $("alerts").hidden = true; chime(); // so they hear that it works
   const awake = () => navigator.wakeLock?.request("screen").catch(() => {});
   awake(); document.addEventListener("visibilitychange", () => { if (!document.hidden) awake(); });
   try { await navigator.serviceWorker.register("/sw.js"); worker = await navigator.serviceWorker.ready; if (await Notification.requestPermission() !== "granted") say("Notifications are off, but this page will still ring."); } catch {}
@@ -28,17 +28,29 @@ function ring(title, body, tag) {
   ($("sheet").open ? $("sheet") : document.body).append(box); setTimeout(() => box.remove(), 8000);
 }
 const fresh = () => board.tables.flatMap((t) => t.orders).filter((o) => o.status === "new").sort((a, b) => a.at - b.at);
-setInterval(() => { if (board && fresh().some((o) => Date.now() - o.at > 20000)) chime(); if (board && tab === "orders") draw(); }, 20000); // keeps ringing until someone answers
+const waited = (at) => Math.max(0, Date.now() - skew - at); // by the server's clock, in case this laptop's is wrong
+const callers = () => board.tables.filter((t) => t.call).sort((a, b) => a.call.at - b.call.at);
+setInterval(() => { if (board && [...fresh(), ...callers().map((t) => t.call).filter((c) => c.status === "new")].some((o) => waited(o.at) > 20000)) chime(); if (board && tab === "orders") draw(); }, 20000); // keeps ringing until someone answers
+setInterval(() => { if (board) drawCalls(); }, 5000);
+// Shown above every page, so a call is never missed.
+function drawCalls() {
+  const left = (c) => { const s = Math.floor(waited(c.at) / 1000); return s < 60 ? `waiting ${Math.floor(s / 5) * 5} sec` : `waiting ${Math.floor(s / 60)} min`; };
+  const list = callers(), key = JSON.stringify(list.map((t) => [t.name, t.call, left(t.call)]));
+  if ($("calls").dataset.key === key) return; // leave the buttons alone while someone is tapping
+  $("calls").dataset.key = key;
+  $("calls").replaceChildren(...list.map((t) => h("div", { class: "call row wrap " + t.call.status }, h("span", { class: "grow" }, h("b", {}, `${t.name}: ${CALL[t.call.what]}`), h("small", {}, (t.call.status === "coming" ? "On the way, " : "") + left(t.call))),
+    t.call.status === "new" ? h("button", { onclick: act(() => post("calls/" + t.id, { status: "coming" })) }, "On my way") : null, h("button", { class: t.call.status === "new" ? "second" : "", onclick: act(() => post("calls/" + t.id, { status: "done" })) }, "Done"))));
+}
 
 function update(b) {
-  const now = new Set([...b.tables.flatMap((t) => t.orders.filter((o) => o.status === "new").map((o) => o.id)), ...b.tables.filter((t) => t.call).map((t) => t.id + t.call)]);
+  const now = new Set([...b.tables.flatMap((t) => t.orders.filter((o) => o.status === "new").map((o) => o.id)), ...b.tables.filter((t) => t.call).map((t) => `call${t.id}:${t.call.at}`)]);
   const first = !known, isNew = (k) => !first && !known.has(k);
-  board = b;
+  board = b; skew = Date.now() - b.now;
   for (const t of b.tables) {
     for (const o of t.orders) if (o.status === "new" && isNew(o.id)) ring("New order from " + t.name, `${count(o.lines.reduce((s, l) => s + l.qty, 0), "item")}, ${rs(sum(o.lines))}`, o.id);
-    if (t.call && isNew(t.id + t.call)) ring(t.name + (t.call === "bill" ? " wants the bill" : " is calling"), "Tap to see", "call" + t.id);
+    if (t.call && isNew(`call${t.id}:${t.call.at}`)) ring(`${t.name}: ${CALL[t.call.what]}`, "A guest is calling the waiter", "call" + t.id);
   }
-  known = now;
+  known = now; drawCalls();
   $("name").textContent = b.name; $("openBtn").textContent = b.open ? "Taking orders" : "Orders are off";
   if (tab === "orders" || tab === "tables" || (tab === "codes" && !document.activeElement?.closest("form"))) draw(); else nav();
 }
@@ -53,15 +65,14 @@ function nav() {
 function open(k) { tab = k; draw(); scrollTo(0, 0); }
 function draw() { nav(); Promise.resolve(PAGES[tab][1]()).then((kids) => kids && $("work").replaceChildren(...kids.flat().filter(Boolean)), (e) => say(e.message)); }
 
-const ago = (t) => { const m = Math.max(0, Math.floor((Date.now() - t) / 60000)); return h("span", { class: m >= 15 ? "late" : "soft" }, m < 1 ? "just now" : m + " min"); };
+const ago = (t) => { const m = Math.floor(waited(t) / 60000); return h("span", { class: m >= 15 ? "late" : "soft" }, m < 1 ? "just now" : m + " min"); };
 function ordersPage() {
   const cooking = board.tables.flatMap((t) => t.orders).filter((o) => o.status === "cooking").sort((a, b) => a.at - b.at), bills = board.tables.filter((t) => t.total);
   const card = (o) => h("article", { class: "card" + (o.status === "new" ? " new" : "") }, h("div", { class: "row" }, h("h3", { class: "grow" }, o.table), o.status === "new" ? h("b", { class: "num" }, rs(sum(o.lines))) : null, ago(o.at)),
     h("ul", { class: "lines" }, o.lines.map((l) => line(l, false))), o.note && h("p", { class: "note" }, o.note),
     o.status === "new" ? h("div", { class: "row" }, h("button", { class: "main grow", onclick: act(() => post("orders/" + o.id, { status: "cooking" })) }, "Accept"), h("button", { class: "quiet", onclick: () => reject(o) }, "Reject")) : h("button", { class: "wide", onclick: act(() => post("orders/" + o.id, { status: "served" })) }, "Served"));
   const col = (title, list, none) => h("section", { class: "col" }, h("h2", {}, title), h("div", { class: "gap" }, list.length ? list : h("p", { class: "empty" }, none)));
-  return [...board.tables.filter((t) => t.call).map((t) => h("div", { class: "call row", style: "margin-bottom:12px" }, h("span", { class: "grow" }, t.name + (t.call === "bill" ? " wants the bill" : " is calling")), h("button", { onclick: act(() => post("calls/" + t.id)) }, "Done"))),
-    h("div", { class: "board" }, col("New orders", fresh().map(card), "Waiting for the next order"), col("In the kitchen", cooking.map(card), "Nothing to cook right now"),
+  return [h("div", { class: "board" }, col("New orders", fresh().map(card), "Waiting for the next order"), col("In the kitchen", cooking.map(card), "Nothing to cook right now"),
       col("Bills", bills.map((t) => h("article", { class: "card" }, h("div", { class: "row" }, h("h3", { class: "grow" }, t.name), h("b", { class: "num", style: "font-size:1.2rem" }, rs(t.total))), h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "grow", onclick: () => showTable(t.id) }, "See bill"), h("button", { class: "main grow", onclick: () => pay(t.id) }, "Paid")))), "Accepted orders show up here as bills"))];
 }
 function reject(o) {
@@ -73,7 +84,7 @@ function reject(o) {
 /* ---------- tables and bills ---------- */
 function tablesPage() {
   return [h("h2", {}, "Tables"), h("p", { class: "soft" }, `Today: ${count(board.today.bills, "paid bill")}${role === "owner" ? ", " + rs(board.today.total) : ""}`),
-    h("div", { class: "grid" }, board.tables.map((t) => h("button", { class: "table" + (t.orders.length ? " busy" : "") + (t.call ? " calling" : ""), onclick: () => showTable(t.id) }, h("b", {}, t.name), h("span", { class: "num" }, t.orders.length ? rs(t.total) : "Free"), t.call ? h("span", {}, t.call === "bill" ? "Wants the bill" : "Calling") : null)))];
+    h("div", { class: "grid" }, board.tables.map((t) => h("button", { class: "table" + (t.orders.length ? " busy" : "") + (t.call ? " calling" : ""), onclick: () => showTable(t.id) }, h("b", {}, t.name), h("span", { class: "num" }, t.orders.length ? rs(t.total) : "Free"), t.call ? h("span", {}, CALL[t.call.what]) : null)))];
 }
 const tableOf = (id) => board.tables.find((t) => t.id === id);
 function showTable(id) {

@@ -1,31 +1,11 @@
 // Runs against a real local copy of the server: npm test
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { app, id } from "../scripts/for-tests.mjs";
 
-const port = 8791, base = `http://localhost:${port}`, dir = mkdtempSync(join(tmpdir(), "ramailo-"));
-let server, owner, staff;
-const id = () => crypto.randomUUID().replaceAll("-", "");
-async function call(path, { method = "GET", data, cookie, origin = base } = {}) {
-  const res = await fetch(`${base}/api/${path}`, { method, body: data && JSON.stringify(data), headers: { origin, ...(cookie && { cookie }) } });
-  const body = await res.text();
-  let out; try { out = JSON.parse(body); } catch { out = body; }
-  return { status: res.status, out, cookie: res.headers.get("set-cookie")?.split(";")[0], res };
-}
-const post = (path, data, cookie) => call(path, { method: "POST", data: data || {}, cookie });
-
-before(async () => {
-  server = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--port", port, "--persist-to", dir, "--var", "SETUP_CODE:setup-code-123"], { stdio: "ignore", detached: process.platform !== "win32" });
-  for (let i = 0; i < 60; i++) { try { if ((await fetch(base + "/api/menu")).ok) return; } catch {} await new Promise((r) => setTimeout(r, 500)); }
-  throw new Error("server did not start");
-});
-after(() => {
-  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"]); else process.kill(-server.pid);
-  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
-});
+const { base, call, post, start, stop } = app(8791);
+let owner, staff;
+before(start); after(stop);
 
 test("setup needs the code, works once, and the two logins differ", async () => {
   assert.equal((await post("setup", { code: "wrong-code-1", owner: "owner-pass", staff: "staff-pass" })).status, 401);
@@ -96,8 +76,8 @@ test("live updates reach the right people", async () => {
   const ws = new WebSocket(`${base.replace("http", "ws")}/api/t/${t.token}/live`, { headers: { origin: base } });
   ws.onmessage = (e) => got.push(e.data);
   await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-  ws.send("ping"); await post(`t/${t.token}/call`, { what: "waiter" }); await new Promise((r) => setTimeout(r, 400));
-  assert.ok(got.includes("pong")); assert.equal(JSON.parse(got.at(-1)).call, "waiter"); ws.close();
+  ws.send("ping"); await post(`t/${t.token}/call`, { what: "water" }); await new Promise((r) => setTimeout(r, 400));
+  assert.ok(got.includes("pong")); assert.equal(JSON.parse(got.at(-1)).call.what, "water"); ws.close();
 });
 test("changing the staff password logs staff out, and guessing gets blocked", async () => {
   assert.equal((await post("staff/password", { role: "staff", password: "new-staff-pass" }, owner)).status, 200);

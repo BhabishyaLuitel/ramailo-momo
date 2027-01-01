@@ -30,7 +30,11 @@ const MIGRATIONS = [`
 `, `
   CREATE TABLE ratings (bill_id INTEGER NOT NULL, item_id INTEGER NOT NULL, stars INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (bill_id, item_id));
   CREATE INDEX ratings_item ON ratings(item_id);
+`, `
+  ALTER TABLE calls ADD COLUMN status TEXT NOT NULL DEFAULT 'new';
+  UPDATE calls SET what='help' WHERE what='waiter';
 `];
+const CALLS = ["help", "water", "cutlery", "bill"]; // why a guest calls the waiter. The words are in common.js.
 
 class Bad extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 const json = (data, init) => Response.json(data, { ...init, headers: { "cache-control": "no-store", ...init?.headers } });
@@ -142,13 +146,13 @@ export class Restaurant extends DurableObject {
   }
   tableView(tableId) {
     const orders = this.ordersWhere("b.table_id=? AND b.closed_at IS NULL", tableId);
-    return { orders, total: due(orders), call: this.row("SELECT what FROM calls WHERE table_id=?", tableId)?.what || null,
+    return { orders, total: due(orders), call: this.row("SELECT what,status,at FROM calls WHERE table_id=?", tableId) || null,
       open: this.meta("closed") !== "1", menu: Number(this.meta("menu") || 0) };
   }
   board() {
     const orders = this.ordersWhere("b.closed_at IS NULL AND o.status<>'rejected'");
-    const calls = new Map(this.rows("SELECT table_id, what FROM calls").map((c) => [c.table_id, c.what]));
-    return { name: this.env.RESTAURANT_NAME, open: this.meta("closed") !== "1", menu: Number(this.meta("menu") || 0),
+    const calls = new Map(this.rows("SELECT table_id,what,status,at FROM calls WHERE status<>'done'").map(({ table_id, ...c }) => [table_id, c]));
+    return { name: this.env.RESTAURANT_NAME, now: Date.now(), open: this.meta("closed") !== "1", menu: Number(this.meta("menu") || 0),
       address: this.env.SHOW_ADDRESS || null, // only set by npm run show
       tables: this.rows("SELECT id,name,token FROM tables ORDER BY id").map((t) => {
         const mine = orders.filter((o) => o.tableId === t.id);
@@ -194,9 +198,10 @@ export class Restaurant extends DurableObject {
     }
     if (request.method === "POST" && action === "call") {
       const { what } = await this.body(request);
-      if (!["waiter", "bill"].includes(what)) throw new Bad("Bad request.");
-      this.run("INSERT INTO calls VALUES (?,?,?) ON CONFLICT(table_id) DO UPDATE SET what=excluded.what, at=excluded.at", table.id, what, Date.now());
-      this.changed(table.id);
+      if (!CALLS.includes(what)) throw new Bad("Choose what you need.");
+      // One open call for each cabin: tapping again changes nothing until staff press Done.
+      const added = this.run("INSERT INTO calls (table_id,what,at,status) VALUES (?,?,?,'new') ON CONFLICT(table_id) DO UPDATE SET what=excluded.what, at=excluded.at, status='new' WHERE calls.status='done'", table.id, what, Date.now());
+      if (added) this.changed(table.id);
       return json(this.tableView(table.id));
     }
     throw new Bad("Not found.", 404);
@@ -308,7 +313,12 @@ export class Restaurant extends DurableObject {
       this.changed(l.table_id);
       return json({ ok: true });
     }
-    if (m === "POST" && area === "calls") { this.run("DELETE FROM calls WHERE table_id=?", id); this.changed(id); return json({ ok: true }); }
+    if (m === "POST" && area === "calls") { // "Done" stays until the next call or the next guests, so the guest's phone can show it
+      const from = { coming: "('new')", done: "('new','coming')" }[(await this.body(request)).status];
+      if (!from) throw new Bad("Bad request.");
+      if (this.run(`UPDATE calls SET status=? WHERE table_id=? AND status IN ${from}`, from === "('new')" ? "coming" : "done", id)) this.changed(id);
+      return json({ ok: true });
+    }
     if (m === "POST" && area === "open") { this.setMeta("closed", (await this.body(request)).open ? 0 : 1); this.menuChanged(); return json({ ok: true }); }
 
     if (m === "POST" && area === "tables" && action) {

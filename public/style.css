@@ -66,6 +66,9 @@ dialog::backdrop { background: rgb(30 5 8 / .55); } dialog h2 { font-size: 1.6re
 .dish.has-photo { display: grid; grid-template-columns: 1fr auto; } .dish img { grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: var(--raise); }
 .qty { display: flex; align-items: center; gap: 4px; } .qty button { width: 46px; padding: 0; font-size: 1.4rem; line-height: 1; border-radius: 50%; } .qty b { min-width: 28px; text-align: center; }
 .bar { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); z-index: 6; } .bar .row { max-width: 620px; margin: auto; } .bar button { flex: 1; min-height: 52px; padding-inline: 10px; } .bar .help { flex: 0 0 auto; }
+.callstate { width: 100%; max-width: 620px; margin: 0 auto 8px; display: block; background: #ffd57e; color: #2a1208; } .bar .callstate { min-height: 42px; } .callstate:is(.coming, .done) { background: #e1f2e3; color: #12331b; }
+.steps { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; } .steps li { padding: 12px 14px; border-radius: 12px; background: var(--raise); color: var(--soft); } .steps .on { background: #e1f2e3; color: #12331b; font-weight: 700; } .steps .on::before { content: "✓ "; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .tag { font-weight: 700; color: var(--amber); } .tag.rejected { color: var(--deep); }
 
 /* ---------- staff page ---------- */
@@ -77,7 +80,7 @@ dialog::backdrop { background: rgb(30 5 8 / .55); } dialog h2 { font-size: 1.6re
 .board { display: grid; gap: 26px; align-items: start; } .col > .gap { margin-top: 10px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; } .card h3 { font: 700 1.45rem/1.1 Baloo, sans-serif; } .card.new { outline: 3px solid var(--red); } .card .lines { font-size: 1.08rem; } .card .late { color: var(--deep); font-weight: 700; }
 .empty { border: 2px dashed var(--line); border-radius: 16px; padding: 24px 16px; text-align: center; color: var(--soft); }
-.call { background: #ffd57e; color: #2a1208; border-radius: 14px; padding: 10px 10px 10px 16px; font-weight: 700; } .call button { background: #2a1208; color: #fff; }
+.call { background: #ffd57e; color: #2a1208; border-radius: 14px; padding: 10px 10px 10px 16px; font-weight: 700; } .call { margin-bottom: 12px; border: 3px solid #2a1208; } .call b { display: block; font-size: 1.2rem; } .call small { font-weight: 400; font-size: 1rem; } .call button { background: #2a1208; color: #fff; min-height: 52px; } .call .second { background: #fff; color: #2a1208; } .call.coming { background: #e9f4ea; color: #12331b; border-color: #1b7430; } .call.coming button { background: #1b7430; }
 .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); margin: 12px 0; } .table { justify-items: start; align-content: start; text-align: left; padding: 14px; background: var(--panel); border: 1px solid var(--line); font-weight: 400; min-height: 92px; } .table b { font: 700 1.3rem/1.1 Baloo, sans-serif; } .table.busy { background: var(--red); color: #fff; } .table.calling { outline: 4px solid #ffb21f; }
 .form { display: grid; gap: 12px; margin: 14px 0; } @media (min-width: 560px) { .form.two { grid-template-columns: 1fr 1fr; align-items: end; } }
 .manage { border-bottom: 1px solid var(--line); padding: 10px 0; } .manage img, .manage .art { width: 60px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; }
