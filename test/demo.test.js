@@ -94,3 +94,23 @@ test("the Google link is the same for every guest and must be a safe link", asyn
   for (const t of cabins) assert.equal((await view(t)).review, "https://g.page/r/test/review");
   await post("staff/settings", { review: "" }, owner); assert.equal((await view(cabins[0])).review, "");
 });
+test("the owner's switches hide each part for guests and staff, and the server refuses it too", async () => {
+  const t = cabins[1], tea = dish("Milk Tea"), set = (d, cookie = owner) => post("staff/settings", d, cookie), ring = (what) => post(`t/${t.token}/call`, { what });
+  assert.equal((await set({ bill: false }, staff)).status, 403); assert.equal((await set({ bill: "no" })).status, 400);
+  await ring("water"); await set({ waiter: false });
+  assert.equal((await ring("water")).status, 403); assert.deepEqual([(await view(t)).call, (await view(t)).on.waiter, (await seen(t)).call], [null, false, null]);
+  await set({ waiter: true }); assert.equal((await view(t)).call, null, "an old call doesn't come back");
+
+  await set({ bill: false });
+  assert.equal((await ring("bill")).status, 400, "can't ask for a bill that is off"); assert.equal((await ring("help")).status, 200);
+  const o = id(); await post(`t/${t.token}/orders`, { id: o, items: [{ id: tea.id, qty: 1 }] }); await post("staff/orders/" + o, { status: "cooking" }, staff);
+  assert.deepEqual([(await view(t)).bill, (await seen(t)).bill, (await view(t)).orders.length], [null, null, 1], "guests still see their order");
+  assert.equal((await post(`staff/tables/${t.id}/discount`, { kind: "rs", value: 1 }, staff)).status, 403);
+  assert.equal((await post(`staff/tables/${t.id}/close`, {}, staff)).status, 200, "staff can still finish the table");
+  const left = (await call(`t/${t.token}/invoice/${o}`)).out; assert.deepEqual([left.hidden, left.total, left.lines], [true, undefined, [{ id: tea.id, name: "Milk Tea" }]]);
+  await set({ bill: true }); assert.equal((await call(`t/${t.token}/invoice/${o}`)).out.total, tea.price, "nothing was lost");
+
+  await set({ feedback: false });
+  assert.equal((await post(`t/${t.token}/feedback`, { order: o, stars: 5 })).status, 403); assert.equal((await post(`t/${t.token}/rate`, { order: o, item: tea.id, stars: 5 })).status, 403);
+  await set({ feedback: true }); assert.equal((await post(`t/${t.token}/feedback`, { order: o, stars: 5 })).status, 200);
+});

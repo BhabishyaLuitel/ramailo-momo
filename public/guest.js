@@ -113,7 +113,7 @@ function bar() {
   save();
   const n = chosen().reduce((s, i) => s + i.qty, 0);
   $("order").disabled = !n || !view?.open; $("order").textContent = n ? `Order ${n}, ${rs(sum(chosen()))}` : "Order";
-  $("myBill").textContent = view?.total ? "Bill " + rs(view.total) : "My bill";
+  $("myBill").textContent = view?.total ? "Bill " + rs(view.total) : view && !view.on.bill ? "My order" : "My bill";
 }
 $("find").oninput = drawMenu; $("veg").onchange = drawMenu;
 
@@ -142,11 +142,12 @@ $("order").onclick = () => {
 };
 function bill() {
   const list = view.orders.filter((o) => o.status !== "rejected" || mine.includes(o.id)), b = view.bill, d = $("sheet"), at = billOpen ? d.scrollTop : 0;
-  sheet(h("h2", {}, "My bill"),
+  const billing = view.on.bill;
+  sheet(h("h2", {}, billing ? "My bill" : "My order"),
     ...(list.length ? list.map((o) => h("p", { class: "placed" }, h("span", { class: "tag " + o.status }, o.status === "rejected" ? "Not accepted: " + o.reason : STATUS[o.status]), h("span", {}, o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ")))) : [h("p", { class: "soft", style: "margin:10px 0" }, "Nothing ordered yet.")]),
-    b ? invoice(b) : h("p", { class: "soft", style: "margin:12px 0" }, "The bill starts when the staff accept your order."),
+    !billing ? h("div", { style: "margin-top:12px" }) : b ? invoice(b) : h("p", { class: "soft", style: "margin:12px 0" }, "The bill starts when the staff accept your order."),
     b ? h("button", { class: "wide", style: "margin-bottom:10px", onclick: () => printBill(b) }, "Print or save as PDF") : null,
-    h("div", { class: "row" }, h("button", { class: "grow", onclick: closeSheet }, "Back to menu"), b ? h("button", { class: "main grow", onclick: () => calling() ? callSheet() : call("bill") }, calling()?.what === "bill" ? "Bill asked for" : "Ask for the bill") : null));
+    h("div", { class: "row" }, h("button", { class: "grow", onclick: closeSheet }, "Back to menu"), b && view.on.waiter ? h("button", { class: "main grow", onclick: () => calling() ? callSheet() : call("bill") }, calling()?.what === "bill" ? "Bill asked for" : "Ask for the bill") : null));
   billOpen = true; d.scrollTop = at;
 }
 $("myBill").onclick = bill;
@@ -163,12 +164,13 @@ function callSheet() {
   const c = calling(), steps = Object.keys(CALL_STATE);
   billOpen = false;
   sheet(...(c ? [h("h2", {}, CALL[c.what]), h("ol", { class: "steps" }, steps.map((s, i) => h("li", { class: i <= steps.indexOf(c.status) ? "on" : "" }, CALL_STATE[s]))), h("p", { class: "soft" }, "Need something else? You can call again when this is done.")]
-    : [h("h2", {}, "What do you need?"), h("div", { class: "two" }, Object.entries(CALL).map(([k, label]) => h("button", { class: "big answer", onclick: (e) => call(k, e.currentTarget) }, label)))]),
+    : [h("h2", {}, "What do you need?"), h("div", { class: "two" }, Object.entries(CALL).filter(([k]) => k !== "bill" || view.on.bill).map(([k, label]) => h("button", { class: "big answer", onclick: (e) => call(k, e.currentTarget) }, label)))]),
     h("button", { class: "wide", style: "margin-top:14px", onclick: closeSheet }, "Back to menu"));
   callOpen = true;
 }
 $("callBtn").onclick = $("callState").onclick = callSheet;
 function showCall() { // the strip above the buttons, and a message when staff answer
+  $("callBtn").hidden = !view.on.waiter; if (callOpen && !view.on.waiter) closeSheet();
   const c = view.call, was = lastCall, strip = $("callState"), moved = was && c && was.at === c.at && was.status !== c.status;
   lastCall = c;
   if (moved) { navigator.vibrate?.(150); say(c.status === "done" ? `${CALL[c.what]}: done. Call again any time.` : "A waiter is on the way."); }
@@ -180,7 +182,8 @@ function showCall() { // the strip above the buttons, and a message when staff a
 }
 
 function paidSheet(paid, order) {
-  sheet(invoice(paid), h("div", { class: "row" }, h("button", { class: "grow", onclick: () => printBill(paid) }, "Print or save as PDF"), h("button", { class: "main grow", onclick: () => feedback(paid, order) }, "Next")));
+  if (paid.hidden) return view.on.feedback ? feedback(paid, order) : say("Dhanyabaad! See you again.");
+  sheet(invoice(paid), h("div", { class: "row" }, h("button", { class: "grow", onclick: () => printBill(paid) }, "Print or save as PDF"), h("button", { class: "main grow", onclick: () => view.on.feedback ? feedback(paid, order) : closeSheet() }, view.on.feedback ? "Next" : "Done")));
 }
 // After paying: stars for the visit and a few words if they like. No name, and it can be skipped.
 function feedback(paid, order) {

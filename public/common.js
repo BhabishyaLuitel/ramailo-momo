@@ -103,6 +103,7 @@ export const when = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Asia
 // Why a guest calls the waiter, and how far along it is.
 export const CALL = { help: "Need help", water: "Water", cutlery: "Cutlery", bill: "Bring the bill" };
 export const METHOD = { cash: "Cash", qr: "QR payment", card: "Card" };
+export const methodName = (m) => METHOD[m] || "Not recorded";
 // Subtotal, discount and tax show only when there is one.
 export const sums = (v) => { const row = (label, n) => h("div", { class: "sums" }, h("span", {}, label), h("span", { class: "num" }, n));
   return [v.discount || v.tax ? row("Subtotal", rs(v.subtotal)) : null, v.discount ? row("Discount" + (v.percent ? ` (${v.percent}%)` : ""), "− " + rs(v.discount)) : null, v.tax ? row(`Tax (${v.taxRate}%)`, rs(v.tax)) : null, total("Total", v.total)]; };

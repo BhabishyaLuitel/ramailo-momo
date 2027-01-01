@@ -1,4 +1,4 @@
-import { $, h, rs, sum, count, api, live, say, sheet, closeSheet, menuList, line, total, invoice, newId, art, when, METHOD, KIND, kindTag, CALL, sums, printBill } from "/common.js";
+import { $, h, rs, sum, count, api, live, say, sheet, closeSheet, menuList, line, total, invoice, newId, art, when, METHOD, KIND, kindTag, CALL, sums, printBill, methodName } from "/common.js";
 
 let role, board, skew = 0, tab = "orders", known = null, audio, worker, menuItems = [], menuVersion;
 const post = (path, data = {}) => api("staff/" + path, { method: "POST", data });
@@ -60,20 +60,20 @@ $("openBtn").onclick = () => ask(board.open ? "Stop taking orders?" : "Start tak
 const PAGES = { orders: ["Orders", ordersPage], tables: ["Tables", tablesPage], menu: ["Menu", menuPage], sales: ["Sales", salesPage, true], feedback: ["Feedback", feedbackPage, true], codes: ["QR codes", codesPage, true], settings: ["Settings", settingsPage] };
 function nav() {
   const n = fresh().length; document.title = (n ? `(${n}) ` : "") + "Staff";
-  $("nav").replaceChildren(...Object.entries(PAGES).filter(([, p]) => !p[2] || role === "owner").map(([k, [label]]) => h("button", { "aria-current": tab === k ? "page" : null, onclick: () => open(k) }, h("span", {}, label, k === "orders" && n ? h("span", { class: "badge" }, String(n)) : null))));
+  $("nav").replaceChildren(...Object.entries(PAGES).filter(([k, p]) => (!p[2] || role === "owner") && (k !== "feedback" || board.on.feedback)).map(([k, [label]]) => h("button", { "aria-current": tab === k ? "page" : null, onclick: () => open(k) }, h("span", {}, label, k === "orders" && n ? h("span", { class: "badge" }, String(n)) : null))));
 }
 function open(k) { tab = k; draw(); scrollTo(0, 0); }
-function draw() { nav(); Promise.resolve(PAGES[tab][1]()).then((kids) => kids && $("work").replaceChildren(...kids.flat().filter(Boolean)), (e) => say(e.message)); }
+function draw() { if (tab === "feedback" && !board.on.feedback) tab = "orders"; nav(); Promise.resolve(PAGES[tab][1]()).then((kids) => kids && $("work").replaceChildren(...kids.flat().filter(Boolean)), (e) => say(e.message)); }
 
 const ago = (t) => { const m = Math.floor(waited(t) / 60000); return h("span", { class: m >= 15 ? "late" : "soft" }, m < 1 ? "just now" : m + " min"); };
 function ordersPage() {
-  const cooking = board.tables.flatMap((t) => t.orders).filter((o) => o.status === "cooking").sort((a, b) => a.at - b.at), bills = board.tables.filter((t) => t.total);
+  const cooking = board.tables.flatMap((t) => t.orders).filter((o) => o.status === "cooking").sort((a, b) => a.at - b.at), billing = board.on.bill, busy = board.tables.filter((t) => billing ? t.bill : t.orders.some((o) => o.status !== "new"));
   const card = (o) => h("article", { class: "card" + (o.status === "new" ? " new" : "") }, h("div", { class: "row" }, h("h3", { class: "grow" }, o.table), o.status === "new" ? h("b", { class: "num" }, rs(sum(o.lines))) : null, ago(o.at)),
     h("ul", { class: "lines" }, o.lines.map((l) => line(l, false))), o.note && h("p", { class: "note" }, o.note),
     o.status === "new" ? h("div", { class: "row" }, h("button", { class: "main grow", onclick: act(() => post("orders/" + o.id, { status: "cooking" })) }, "Accept"), h("button", { class: "quiet", onclick: () => reject(o) }, "Reject")) : h("button", { class: "wide", onclick: act(() => post("orders/" + o.id, { status: "served" })) }, "Served"));
   const col = (title, list, none) => h("section", { class: "col" }, h("h2", {}, title), h("div", { class: "gap" }, list.length ? list : h("p", { class: "empty" }, none)));
   return [h("div", { class: "board" }, col("New orders", fresh().map(card), "Waiting for the next order"), col("In the kitchen", cooking.map(card), "Nothing to cook right now"),
-      col("Bills", bills.map((t) => h("article", { class: "card" }, h("div", { class: "row" }, h("h3", { class: "grow" }, t.name), h("b", { class: "num", style: "font-size:1.2rem" }, rs(t.total))), h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "grow", onclick: () => showTable(t.id) }, "See bill"), h("button", { class: "main grow", onclick: () => pay(t.id) }, "Paid")))), "Accepted orders show up here as bills"))];
+      col(billing ? "Bills" : "Tables in use", busy.map((t) => h("article", { class: "card" }, h("div", { class: "row" }, h("h3", { class: "grow" }, t.name), billing ? h("b", { class: "num", style: "font-size:1.2rem" }, rs(t.total)) : null), h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "grow", onclick: () => showTable(t.id) }, billing ? "See bill" : "See orders"), h("button", { class: "main grow", onclick: () => pay(t.id) }, billing ? "Paid" : "Finish")))), billing ? "Accepted orders show up here as bills" : "Tables with accepted orders show up here"))];
 }
 function reject(o) {
   const why = h("input", { maxlength: 120, placeholder: "Or type a reason", "aria-label": "Reason" });
@@ -83,15 +83,15 @@ function reject(o) {
 
 /* ---------- tables and bills ---------- */
 function tablesPage() {
-  return [h("h2", {}, "Tables"), h("p", { class: "soft" }, `Today: ${count(board.today.bills, "paid bill")}${role === "owner" ? ", " + rs(board.today.total) : ""}`),
-    h("div", { class: "grid" }, board.tables.map((t) => h("button", { class: "table" + (t.orders.length ? " busy" : "") + (t.call ? " calling" : ""), onclick: () => showTable(t.id) }, h("b", {}, t.name), h("span", { class: "num" }, t.orders.length ? rs(t.total) : "Free"), t.call ? h("span", {}, CALL[t.call.what]) : null)))];
+  return [h("h2", {}, "Tables"), !board.on.bill ? null : h("p", { class: "soft" }, `Today: ${count(board.today.bills, "paid bill")}${role === "owner" ? ", " + rs(board.today.total) : ""}`),
+    h("div", { class: "grid" }, board.tables.map((t) => h("button", { class: "table" + (t.orders.length ? " busy" : "") + (t.call ? " calling" : ""), onclick: () => showTable(t.id) }, h("b", {}, t.name), h("span", { class: "num" }, t.orders.length ? board.on.bill ? rs(t.total) : "In use" : "Free"), t.call ? h("span", {}, CALL[t.call.what]) : null)))];
 }
 const tableOf = (id) => board.tables.find((t) => t.id === id);
 function showTable(id) {
-  const t = tableOf(id), waiting = t.orders.some((o) => o.status === "new");
-  sheet(h("h2", {}, t.name), ...(t.orders.length ? t.orders.map((o) => h("div", {}, o.status === "new" ? h("div", { class: "tag" }, "Not accepted yet") : null, h("ul", { class: "lines" }, o.lines.map((l) => { const li = line(l); li.append(h("button", { class: "quiet", "aria-label": "Take off " + l.name, onclick: () => ask("Take this off the bill?", `${l.qty} × ${l.name}, ${rs(l.price * l.qty)}`, "Take off", () => post(`lines/${l.id}/remove`)) }, "Take off")); return li; })))) : [h("p", { class: "soft", style: "margin:10px 0" }, "No orders yet.")]),
-    t.bill ? sums(t.bill) : total("Total", 0), t.bill ? h("div", { class: "row", style: "margin-bottom:10px" }, h("button", { class: "grow", onclick: () => discount(id) }, t.bill.discount ? "Change discount" : "Discount"), h("button", { class: "grow", onclick: () => showBill(t.bill) }, "View or print bill")) : null,
-    h("div", { class: "row wrap" }, h("button", { onclick: closeSheet }, "Back"), h("button", { class: "grow", onclick: () => addTo(t) }, "Add dishes"), t.orders.length ? h("button", { class: "main grow", disabled: waiting, onclick: () => pay(id) }, waiting ? "Answer the new order first" : "Paid") : null));
+  const t = tableOf(id), billing = board.on.bill, waiting = t.orders.some((o) => o.status === "new");
+  sheet(h("h2", {}, t.name), ...(t.orders.length ? t.orders.map((o) => h("div", {}, o.status === "new" ? h("div", { class: "tag" }, "Not accepted yet") : null, h("ul", { class: "lines" }, o.lines.map((l) => { const li = line(l, billing); li.append(h("button", { class: "quiet", "aria-label": "Take off " + l.name, onclick: () => ask("Take this off the bill?", `${l.qty} × ${l.name}, ${rs(l.price * l.qty)}`, "Take off", () => post(`lines/${l.id}/remove`)) }, "Take off")); return li; })))) : [h("p", { class: "soft", style: "margin:10px 0" }, "No orders yet.")]),
+    !billing ? null : t.bill ? sums(t.bill) : total("Total", 0), t.bill ? h("div", { class: "row", style: "margin-bottom:10px" }, h("button", { class: "grow", onclick: () => discount(id) }, t.bill.discount ? "Change discount" : "Discount"), h("button", { class: "grow", onclick: () => showBill(t.bill) }, "View or print bill")) : null,
+    h("div", { class: "row wrap" }, h("button", { onclick: closeSheet }, "Back"), h("button", { class: "grow", onclick: () => addTo(t) }, "Add dishes"), t.orders.length ? h("button", { class: "main grow", disabled: waiting, onclick: () => pay(id) }, waiting ? "Answer the new order first" : billing ? "Paid" : "Finish") : null));
 }
 function discount(id) {
   const b = tableOf(id).bill; let kind = b.percent ? "pct" : "rs";
@@ -105,6 +105,7 @@ function discount(id) {
 function pay(id) {
   const t = tableOf(id);
   const close = (method) => act(async () => { const v = await post(`tables/${id}/close`, { method, total: t.total }); showBill(v); });
+  if (!board.on.bill) return ask(`Finish ${t.name}?`, "Do this when the guests have paid and left. The next guests start fresh.", "Finish table", () => post(`tables/${id}/close`));
   if (!t.total) return ask(`Clear ${t.name}?`, "There is nothing to pay on this table.", "Clear table", () => post(`tables/${id}/close`, { method: "cash" }));
   sheet(h("h2", {}, `${t.name}: ${rs(t.total)}`), h("p", { class: "soft", style: "margin:4px 0 14px" }, "How did they pay? This closes the bill and sends it to the guest's phone."), h("div", { class: "gap" }, Object.entries(METHOD).map(([k, label]) => h("button", { class: "main big", onclick: close(k) }, label)), h("button", { onclick: closeSheet }, "Back")));
 }
@@ -156,8 +157,8 @@ async function salesPage() {
   const box = (title, ...kids) => h("section", { class: "card" }, h("h3", { style: "margin-bottom:8px" }, title), ...kids.flat());
   return [h("div", { class: "row wrap" }, h("h2", { class: "grow" }, "Sales, last 30 days"), h("a", { class: "btn", href: "/api/staff/export" }, "Download for Excel")), h("p", { style: "margin-top:4px" }, `${rs(d.days.reduce((s, x) => s + x.total, 0))} from ${count(d.days.reduce((s, x) => s + x.bills, 0), "bill")}`),
     h("div", { class: "sales" }, box("By day", meter(d.days, (r) => dayName(r.day), (r) => r.total, (r) => rs(r.total))), box("Best sellers", h("ul", { class: "lines" }, d.top.map((r) => h("li", {}, h("b", { class: "num", style: "min-width:44px" }, String(r.qty)), h("span", {}, r.name), h("span", { class: "num" }, rs(r.total)))))),
-      box("Busy hours", meter(d.hours, (r) => hour(r.hour), (r) => r.orders, (r) => count(r.orders, "order"))), box("How people paid today", d.methods.length ? h("ul", { class: "lines" }, d.methods.map((r) => h("li", {}, h("b", {}, METHOD[r.method]), h("span", {}, count(r.bills, "bill")), h("span", { class: "num" }, rs(r.total))))) : h("p", { class: "soft" }, "No paid bills today."))),
-    h("h2", { style: "margin:24px 0 6px" }, "Recent bills"), ...d.bills.map((b) => h("div", { class: "manage row" }, h("div", { class: "grow" }, h("b", {}, `${b.number}. ${b.table}`), h("div", { class: "soft" }, when(b.at))), h("span", { class: "num" }, rs(b.total)), h("button", { onclick: act(async () => showBill(await api("staff/invoice/" + b.id))) }, "View")))];
+      box("Busy hours", meter(d.hours, (r) => hour(r.hour), (r) => r.orders, (r) => count(r.orders, "order"))), box("How people paid today", d.methods.length ? h("ul", { class: "lines" }, d.methods.map((r) => h("li", {}, h("b", {}, methodName(r.method)), h("span", {}, count(r.bills, "bill")), h("span", { class: "num" }, rs(r.total))))) : h("p", { class: "soft" }, "No paid bills today."))),
+    board.on.bill ? h("h2", { style: "margin:24px 0 6px" }, "Recent bills") : null, ...(board.on.bill ? d.bills : []).map((b) => h("div", { class: "manage row" }, h("div", { class: "grow" }, h("b", {}, `${b.number}. ${b.table}`), h("div", { class: "soft" }, when(b.at))), h("span", { class: "num" }, rs(b.total)), h("button", { onclick: act(async () => showBill(await api("staff/invoice/" + b.id))) }, "View")))];
 }
 async function feedbackPage() {
   const d = await api("staff/feedback"), stars = (n) => h("span", { class: "gold", role: "img", "aria-label": `${n} out of 5` }, "★".repeat(n), h("span", { class: "off" }, "★".repeat(5 - n)));
@@ -175,13 +176,16 @@ function codesPage() {
 function rename(t) { sheet(h("h2", {}, "Rename " + t.name), submit(h("form", { class: "form" }, field("New name", { name: "name", value: t.name, maxlength: 30 }), h("button", { class: "main" }, "Save name")), async (d) => { await post(`tables/${t.id}/rename`, d); closeSheet(); })); }
 async function settingsPage() {
   const s = role === "owner" && await api("staff/settings");
-  const save = async (d) => { await post("settings", d); say("Saved."); };
+  const save = async (d) => { await post("settings", d); say("Saved."); if (Object.values(d).some((v) => typeof v === "boolean")) draw(); };
+  const toggle = (key, label, about) => { const box = h("input", { type: "checkbox", role: "switch", checked: s[key], onchange: async () => { box.disabled = true; try { await save({ [key]: box.checked }); } catch (e) { box.checked = !box.checked; say(e.message); } box.disabled = false; } }); return h("label", { class: "switch" }, h("span", { class: "grow" }, label, h("small", {}, about)), box); };
+  const parts = () => h("section", { class: "card" }, h("h3", {}, "Turn parts on or off"), h("p", { class: "soft" }, "Turning one off hides it for guests and staff straight away. Nothing is deleted."),
+    toggle("waiter", "Call waiter", "Guests call for help, water, cutlery or the bill"), toggle("bill", "Bill", "Guests and staff see the bill, with discount and print"), toggle("feedback", "Feedback", "Stars and comments after paying"));
   const billCard = () => h("section", { class: "card" }, h("h3", {}, "Bill details"), h("p", { class: "soft" }, "Leave these empty if you are not sure. Empty ones are not printed. Ask your accountant before adding tax."),
     submit(h("form", { class: "form" }, field("PAN", { name: "pan", value: s.pan, maxlength: 30, required: false }), field("VAT number", { name: "vat", value: s.vat, maxlength: 30, required: false }), field("Tax added to the bill (%)", { name: "taxRate", type: "number", min: 0, max: 50, step: "any", value: s.taxRate || "", required: false }), h("button", {}, "Save bill details")), (d) => save({ ...d, taxRate: Number(d.taxRate) })));
   const change = (r, title, about) => h("section", { class: "card" }, h("h3", {}, title), h("p", { class: "soft" }, about), submit(h("form", { class: "form" }, field("New password", { name: "password", type: "password", minlength: 8, autocomplete: "new-password" }), h("button", {}, "Change password")), async (d) => { await post("password", { role: r, ...d }); say("Password changed."); draw(); }));
   const reviewCard = () => h("section", { class: "card" }, h("h3", {}, "Google review link"), h("p", { class: "soft" }, "Every guest sees this link after paying, whatever stars they give. Leave it empty to hide it."),
     submit(h("form", { class: "form" }, field("Link", { name: "review", type: "url", value: s.review, maxlength: 500, required: false, placeholder: "https://" }), h("button", {}, "Save link")), save));
-  return [h("h2", {}, "Settings"), h("p", { class: "soft", style: "margin:4px 0 14px" }, `You are logged in as ${role}.`), role === "owner" ? h("div", { class: "sales" }, billCard(), reviewCard(), change("staff", "Staff password", "Staff can take orders, close bills and mark dishes finished. Changing it logs all staff out."), change("owner", "Owner password", "The owner can also see sales, change the menu and print codes.")) : null, h("button", { style: "margin-top:16px", onclick: act(async () => { await api("logout", { method: "POST", data: {} }); location.reload(); }) }, "Log out")];
+  return [h("h2", {}, "Settings"), h("p", { class: "soft", style: "margin:4px 0 14px" }, `You are logged in as ${role}.`), role === "owner" ? h("div", { class: "sales" }, parts(), s.bill ? billCard() : null, s.feedback ? reviewCard() : null, change("staff", "Staff password", "Staff can take orders, close bills and mark dishes finished. Changing it logs all staff out."), change("owner", "Owner password", "The owner can also see sales, change the menu and print codes.")) : null, h("button", { style: "margin-top:16px", onclick: act(async () => { await api("logout", { method: "POST", data: {} }); location.reload(); }) }, "Log out")];
 }
 
 /* ---------- login ---------- */
