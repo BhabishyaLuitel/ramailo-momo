@@ -1,4 +1,6 @@
-import { $, h, rs, sum, count, api, live, say, sheet, closeSheet, menuList, line, total, invoice, newId, art, when, METHOD, KIND, kindTag, CALL, sums, printBill, methodName } from "/common.js";
+import { $, h, rs, sum, count, api, live, say, sheet, closeSheet, menuList, line, total, invoice, newId, art, when, METHOD, KIND, kindTag, CALL, sums, printBill, methodName, logo } from "/common.js";
+import { makeCards } from "/cards.js";
+import { photoOf } from "/pictures.js";
 
 let role, board, skew = 0, tab = "orders", known = null, audio, worker, menuItems = [], menuVersion;
 const post = (path, data = {}) => api("staff/" + path, { method: "POST", data });
@@ -127,7 +129,8 @@ async function addTo(t) {
 /* ---------- menu ---------- */
 async function menuPage() {
   const items = await getMenu(), find = h("input", { type: "search", placeholder: "Search dishes", "aria-label": "Search dishes", oninput: () => fill() }), list = h("div");
-  const fill = () => { const w = find.value.trim().toLowerCase(); let last; list.replaceChildren(...items.filter((i) => !w || (i.name + i.category).toLowerCase().includes(w)).flatMap((i) => [i.category !== last ? h("h2", { style: "margin-top:22px" }, last = i.category) : null, h("div", { class: "manage row wrap" }, i.photo ? h("img", { src: `/api/photo/${i.id}?v=${i.photo}`, alt: "", loading: "lazy" }) : art(i.category), h("div", { class: "grow", style: "min-width:150px" }, i.name, kindTag(i.kind), h("div", { class: "soft num" }, rs(i.price))),
+  const pics = new Map(makeCards(items).flatMap((c) => c.items.map((i) => [i.id, photoOf(c, i)])));
+  const fill = () => { const w = find.value.trim().toLowerCase(); let last; list.replaceChildren(...items.filter((i) => !w || (i.name + i.category).toLowerCase().includes(w)).flatMap((i) => [i.category !== last ? h("h2", { style: "margin-top:22px" }, last = i.category) : null, h("div", { class: "manage row wrap" }, i.photo ? h("img", { src: `/api/photo/${i.id}?v=${i.photo}`, alt: "", loading: "lazy" }) : pics.get(i.id) ? h("img", { src: `/food/small/${pics.get(i.id)}.webp`, alt: "", loading: "lazy" }) : art(i.category), h("div", { class: "grow", style: "min-width:150px" }, i.name, kindTag(i.kind), h("div", { class: "soft num" }, rs(i.price))),
     role === "owner" ? h("button", { onclick: () => edit(i) }, "Edit") : null, h("button", { class: i.available ? "" : "main", onclick: act(async () => { await post(`items/${i.id}/available`, { available: !i.available }); menuVersion = null; draw(); }) }, i.available ? "Mark finished" : "Back on menu"))]).filter(Boolean)); };
   fill();
   return [h("div", { class: "row wrap" }, h("h2", { class: "grow" }, "Menu"), role === "owner" ? h("button", { class: "main", onclick: () => edit() }, "Add a dish") : null), h("p", { class: "soft", style: "margin:4px 0 12px" }, `${count(items.length, "dish", "dishes")}, ${items.filter((i) => i.photo).length} with a photo`), find, list];
@@ -172,7 +175,7 @@ function codesPage() {
   const code = (t) => { const q = qrcode(0, "M"); q.addData(`${board.address || location.origin}/?t=${t.token}`, "Byte"); q.make(); const d = h("div"); d.innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); return d.firstElementChild; };
   return [h("div", { class: "noprint" }, h("h2", {}, "QR codes"), h("p", { class: "soft", style: "margin:4px 0 12px" }, "Print these, cut them out and put one on each table. Print them at least 5 cm wide."), local ? h("p", { class: "note" }, board.address ? "These codes work only while the app runs on this laptop, for phones on the same Wi-Fi. Print from the real website instead." : "This is a test address. Print from the real website, or phones won't be able to open the codes.") : null,
     submit(h("form", { class: "row", style: "max-width:460px" }, h("input", { name: "name", class: "grow", maxlength: 30, required: true, placeholder: "New table name", "aria-label": "New table name" }), h("button", {}, "Add table")), async (d) => { await post("tables", d); draw(); }), h("button", { class: "main", style: "margin-top:12px", onclick: () => print() }, "Print all codes")),
-    h("div", { class: "codes" }, board.tables.map((t) => h("div", { class: "code" }, h("strong", {}, board.name), code(t), h("h2", {}, t.name), h("p", {}, "Scan to see the menu and order"), h("div", { class: "row noprint", style: "justify-content:center" }, h("button", { class: "quiet", onclick: () => rename(t) }, "Rename"), h("button", { class: "quiet", onclick: () => ask(`New code for ${t.name}?`, "The printed code will stop working and you'll need to print this one again. Do this if someone is misusing the code.", "Make new code", () => post(`tables/${t.id}/newcode`)) }, "New code"), h("button", { class: "quiet", onclick: () => ask(`Remove ${t.name}?`, "Its printed code will stop working. Old bills are kept.", "Remove table", () => post(`tables/${t.id}/remove`)) }, "Remove")))))];
+    h("div", { class: "codes" }, board.tables.map((t) => h("div", { class: "code" }, h("img", { src: "/logo/still.webp", alt: "" }), h("strong", {}, board.name), code(t), h("h2", {}, t.name), h("p", {}, "Scan to see the menu and order"), h("div", { class: "row noprint", style: "justify-content:center" }, h("button", { class: "quiet", onclick: () => rename(t) }, "Rename"), h("button", { class: "quiet", onclick: () => ask(`New code for ${t.name}?`, "The printed code will stop working and you'll need to print this one again. Do this if someone is misusing the code.", "Make new code", () => post(`tables/${t.id}/newcode`)) }, "New code"), h("button", { class: "quiet", onclick: () => ask(`Remove ${t.name}?`, "Its printed code will stop working. Old bills are kept.", "Remove table", () => post(`tables/${t.id}/remove`)) }, "Remove")))))];
 }
 function rename(t) { sheet(h("h2", {}, "Rename " + t.name), submit(h("form", { class: "form" }, field("New name", { name: "name", value: t.name, maxlength: 30 }), h("button", { class: "main" }, "Save name")), async (d) => { await post(`tables/${t.id}/rename`, d); closeSheet(); })); }
 async function settingsPage() {
@@ -192,17 +195,18 @@ async function settingsPage() {
 /* ---------- login ---------- */
 function door(ready, forgot) {
   $("door").hidden = false;
-  const scene = h("img", { src: "/scene.svg", alt: "" }), enter = () => location.reload();
-  $("door").replaceChildren(scene, h("h1", { style: "margin:18px 0 4px" }, ready ? "Staff login" : forgot ? "Set new passwords" : "Set up your restaurant"), ready
+  const enter = () => location.reload();
+  $("door").replaceChildren(logo("E"), h("h1", { style: "margin:18px 0 4px" }, ready ? "Staff login" : forgot ? "Set new passwords" : "Set up your restaurant"), ready
     ? submit(h("form", { class: "form" }, field("Password", { name: "password", type: "password", autocomplete: "current-password" }), h("button", { class: "main big" }, "Log in")), async (d) => { await api("login", { method: "POST", data: d }); enter(); })
     : submit(h("form", { class: "form" }, h("p", { class: "soft" }, (forgot ? "Everyone will need to log in again. " : "Do this once. ") + "Choose two different passwords of at least 8 characters."), field("Setup code", { name: "code", type: "password", autocomplete: "off" }), field("Owner password", { name: "owner", type: "password", minlength: 8, autocomplete: "new-password" }), field("Staff password", { name: "staff", type: "password", minlength: 8, autocomplete: "new-password" }), h("button", { class: "main big" }, "Finish setup")), async (d) => { await api("setup", { method: "POST", data: d }); enter(); }),
     ready ? h("button", { class: "quiet", onclick: () => door(false, true) }, "Forgot the password?") : forgot ? h("button", { onclick: () => door(true) }, "Back to login") : "");
 }
 (async () => {
+  $("mark").append(logo("A")); $("door").append(h("div", { class: "busy" }, logo("F"), h("p", { class: "soft" }, "Opening…")));
   try {
     const who = await api("login"); role = who.role;
     if (!role) return door(who.ready);
-    update(await api("staff/state")); $("shell").hidden = false; draw();
+    update(await api("staff/state")); $("shell").hidden = false; $("door").hidden = true; $("door").replaceChildren(); draw();
     live("staff/live", "staff/state", update, (ok) => { $("off").hidden = ok; });
   } catch (e) { $("door").hidden = false; $("door").replaceChildren(h("p", { class: "empty" }, e.message), h("button", { class: "wide", onclick: () => location.reload() }, "Try again")); }
 })();

@@ -21,7 +21,7 @@ rows = "\n".join(f'<div class="manage row"><img src="/food/small/{n}.webp" alt="
 write("public/credits.html", f'''<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#e1000f">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#5e0704">
 <title>Picture credits</title><link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/style.css">
 </head>
 <body>

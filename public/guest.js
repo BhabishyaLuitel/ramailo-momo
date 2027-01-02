@@ -1,4 +1,4 @@
-import { $, h, rs, sum, api, live, say, sheet, closeSheet, line, total, invoice, newId, kindTag, CALL, printBill } from "/common.js";
+import { $, h, rs, sum, api, live, say, sheet, closeSheet, line, total, invoice, newId, kindTag, CALL, printBill, logo, logoReady } from "/common.js";
 import { DOORS, makeCards, search, suggest } from "/cards.js";
 import { TASTE } from "/taste.js";
 import { picture, watchPictures } from "/pictures.js";
@@ -124,7 +124,7 @@ function settle(v, sure) {
   if (!pending || !(sure || v.orders.some((o) => o.id === pending.id))) return;
   for (const [id, qty] of pending.items) { const left = (cart.get(id) || 0) - qty; left > 0 ? cart.set(id, left) : cart.delete(id); }
   mine = [...mine, pending.id].slice(-20); pending = null; orderId = newId(); save(); drawMenu();
-  if (orderOpen) { orderOpen = false; setTimeout(bill); }
+  if (orderOpen) { orderOpen = false; setTimeout(sent); }
 }
 $("order").onclick = () => {
   const note = h("input", { maxlength: 200, placeholder: "Less spicy, no onion…" });
@@ -152,6 +152,9 @@ $("order").onclick = () => {
   sheet(h("h2", {}, "Your order"), lines, h("label", {}, "Note for the kitchen (optional)", note), problem, h("div", { class: "row", style: "margin-top:14px" }, h("button", { class: "grow", onclick: closeSheet }, "Back"), go));
   orderOpen = true;
 };
+function sent() {
+  sheet(h("div", { class: "hero" }, logo("C"), h("h2", {}, "Order sent!"), h("p", {}, "The staff will accept it in a moment.")), h("div", { class: "row" }, h("button", { class: "grow", onclick: closeSheet }, "Back to menu"), h("button", { class: "main grow", onclick: bill }, "See my order")));
+}
 function bill() {
   const list = view.orders.filter((o) => o.status !== "rejected" || mine.includes(o.id)), b = view.bill, d = $("sheet"), at = billOpen ? d.scrollTop : 0;
   const billing = view.on.bill;
@@ -194,9 +197,10 @@ function showCall() { // the strip above the buttons, and a message when staff a
 }
 
 function paidSheet(paid, order) {
-  if (paid.hidden) return view.on.feedback ? feedback(paid, order) : say("Dhanyabaad! See you again.");
+  if (paid.hidden) return view.on.feedback ? feedback(paid, order) : thanks();
   sheet(invoice(paid), h("div", { class: "row" }, h("button", { class: "grow", onclick: () => printBill(paid) }, "Print or save as PDF"), h("button", { class: "main grow", onclick: () => view.on.feedback ? feedback(paid, order) : closeSheet() }, view.on.feedback ? "Next" : "Done")));
 }
+const thanks = (more) => sheet(h("div", { class: "hero" }, logo("B"), h("h2", {}, "Dhanyabaad!"), h("p", {}, [more, "See you again."].filter(Boolean).join(" "))), h("button", { class: "main big wide", onclick: closeSheet }, "Done"));
 // After paying: stars for the visit and a few words if they like. No name, and it can be skipped.
 function feedback(paid, order) {
   let stars = 0;
@@ -204,7 +208,7 @@ function feedback(paid, order) {
   const draw = () => { pickRow.replaceChildren(...[1, 2, 3, 4, 5].map((v) => h("button", { type: "button", class: v <= stars ? "lit" : "", "aria-label": `${v} out of 5`, "aria-pressed": String(v === stars), onclick: () => { stars = v; draw(); } }, "★"))); send.disabled = !stars; send.textContent = stars ? "Send" : "Tap a star first"; };
   const send = h("button", { class: "main big wide", onclick: async () => {
     send.disabled = true; send.textContent = "Sending…";
-    try { await api(`t/${token}/feedback`, { method: "POST", data: { order, stars, comment: words.value } }); box.replaceChildren(h("p", { class: "thanks" }, "Thank you! We got it.")); }
+    try { await api(`t/${token}/feedback`, { method: "POST", data: { order, stars, comment: words.value } }); thanks("We got your stars."); }
     catch (e) { draw(); say("Not sent. " + e.message); }
   } });
   draw(); box.append(pickRow, h("label", {}, "Anything to tell us? (optional)", words), h("div", { style: "margin-top:12px" }, send));
@@ -273,14 +277,25 @@ $("go").onclick = async () => {
 $("look").onclick = () => { stop(); $("scan").hidden = true; $("shop").hidden = false; };
 
 /* ---------- start ---------- */
+// The logo builds itself on the first visit. After that it only spins if the menu is slow. A tap skips it.
+const splash = $("splash"), hide = () => { splash.classList.add("bye"); setTimeout(() => splash.remove(), 300); };
+const opening = (async () => {
+  let before = true; try { before = sessionStorage.opened; sessionStorage.opened = 1; } catch {}
+  if (before || matchMedia("(prefers-reduced-motion: reduce)").matches) return splash.append(logo("F"));
+  if (!await logoReady(2500)) return splash.append(logo("F"));
+  splash.append(logo("D")); await new Promise((ok) => { splash.onclick = ok; setTimeout(ok, 3400); });
+})();
+$("mark").append(logo("A")); $("hello").append(logo("B"));
 (async () => {
   try {
-    if (!token) { $("scan").hidden = false; return await loadMenu(); }
+    if (!token) { $("scan").hidden = false; await loadMenu(); opening.then(hide); return; }
     const [t] = await Promise.all([api("t/" + encodeURIComponent(token)), loadMenu()]);
     $("where").textContent = t.table; $("shop").hidden = $("bar").hidden = false;
     update(t);
     live(`t/${token}/live`, "t/" + token, update, (ok) => { $("off").hidden = ok; });
+    opening.then(hide);
   } catch (e) {
+    opening.then(hide);
     if (e.status === 404) { $("scan").hidden = false; $("help").textContent = e.message; return loadMenu().catch(() => {}); }
     $("off").hidden = false; $("off").textContent = e.message; setTimeout(() => location.reload(), 5000);
   }

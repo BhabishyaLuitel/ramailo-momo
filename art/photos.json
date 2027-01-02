@@ -1182,11 +1182,11 @@
   "steam": 0
  },
  "white-wine": {
-  "title": "A glass of white wine.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:A_glass_of_white_wine.jpg",
-  "by": "BogTar201213",
-  "lic": "CC BY-SA 4.0",
-  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "title": "Glass of white wine",
+  "page": "https://commons.wikimedia.org/wiki/File:Glass_of_white_wine.jpg",
+  "by": "Jon Sullivan",
+  "lic": "Public domain",
+  "licUrl": "",
   "note": "",
   "steam": 0
  },
@@ -1368,18 +1368,18 @@
   ]
  },
  "tuborg": {
-  "title": "A glass of cloudy unfiltered beer- fascinating! (27798855532).jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:A_glass_of_cloudy_unfiltered_beer-_fascinating!_(27798855532).jpg",
-  "by": "shankar s. from Dubai, united arab emirates",
+  "title": "Groen Tuborg bottles",
+  "page": "https://commons.wikimedia.org/wiki/File:Groen_Tuborg_bottles.jpg",
+  "by": "Håkan Dahlström",
   "lic": "CC BY 2.0",
   "licUrl": "https://creativecommons.org/licenses/by/2.0",
-  "note": "look-alike: unbranded beer, no Tuborg photo with beer in it",
+  "note": "Real Tuborg bottles; glass box is around the middle bottle",
   "steam": 0,
   "glass": [
-   0.25,
-   0.04,
-   0.74,
-   1
+   0.41,
+   0.02,
+   0.65,
+   0.86
   ]
  },
  "big-master": {
@@ -1405,5 +1405,188 @@
    0.68,
    1
   ]
+ },
+ "chicken-steam-momo": {
+  "title": "Chicken momo",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_momo.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Source says chicken momo",
+  "steam": 2,
+  "food": [
+   0.53,
+   0.53,
+   0.7
+  ]
+ },
+ "veg-khaja-set": {
+  "title": "Khaja",
+  "page": "https://commons.wikimedia.org/wiki/File:Khaja.jpg",
+  "by": "Gaurav Dhwaj Khadka",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Home khaja plate from Nepal: beaten rice, potato, greens and pickle; no meat on the plate; light raised a little",
+  "steam": 0
+ },
+ "chicken-khaja-set": {
+  "title": "Nepali Chicken Khaja Set नेपाली चिकेन्न खाजा सेट",
+  "page": "https://commons.wikimedia.org/wiki/File:Nepali_Chicken_Khaja_Set_%E0%A4%A8%E0%A5%87%E0%A4%AA%E0%A4%BE%E0%A4%B2%E0%A5%80_%E0%A4%9A%E0%A4%BF%E0%A4%95%E0%A5%87%E0%A4%A8%E0%A5%8D%E0%A4%A8_%E0%A4%96%E0%A4%BE%E0%A4%9C%E0%A4%BE_%E0%A4%B8%E0%A5%87%E0%A4%9F.jpg",
+  "by": "Gunjan Raj Giri",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Source says Nepali chicken khaja set",
+  "steam": 0,
+  "meat": true
+ },
+ "cheese-corn-dog": {
+  "title": "Cheese corn-dog and burger.",
+  "page": "https://wordpress.org/photos/photo/43965c4fbf/",
+  "by": "binitagothe",
+  "lic": "CC0",
+  "licUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "note": "Source says cheese corn dog; filling not visible",
+  "steam": 0
+ },
+ "chicken-tatto-jhol-momo": {
+  "title": "202505 Momo in soup in a Nepalese restaurant in Hong Kong",
+  "page": "https://commons.wikimedia.org/wiki/File:202505_Momo_in_soup_in_a_Nepalese_restaurant_in_Hong_Kong.jpg",
+  "by": "Jonashtand",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Momo in soup at a Nepali restaurant; filling not visible and not named",
+  "steam": 3,
+  "food": [
+   0.48,
+   0.5,
+   0.72
+  ]
+ },
+ "chicken-chowmein": {
+  "title": "Chinese Chicken Chow Mein",
+  "page": "https://commons.wikimedia.org/wiki/File:Chinese_Chicken_Chow_Mein.JPG",
+  "by": "Miansari66",
+  "lic": "CC0",
+  "licUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Source says chicken chow mein",
+  "steam": 1,
+  "food": [
+   0.47,
+   0.5,
+   0.62
+  ],
+  "meat": true
+ },
+ "chicken-thukpa": {
+  "title": "Thukpa, sopa nepalí",
+  "page": "https://commons.wikimedia.org/wiki/File:Thukpa,_sopa_nepal%C3%AD.jpg",
+  "by": "El Mono Español",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Source says Nepali thukpa; chicken visible, not named",
+  "steam": 3,
+  "food": [
+   0.5,
+   0.5,
+   0.8
+  ],
+  "meat": true
+ },
+ "chicken-fried-rice": {
+  "title": "363-365 Pineapple Chicken Fried Rice",
+  "page": "https://www.flickr.com/photos/91188380@N05/13802342725",
+  "by": "elsie.hui",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "note": "Source says pineapple chicken fried rice",
+  "steam": 1,
+  "food": [
+   0.52,
+   0.45,
+   0.7
+  ],
+  "meat": true
+ },
+ "buff-fried-rice": {
+  "title": "curry beef fried rice",
+  "page": "https://www.flickr.com/photos/35034346243@N01/3620031924",
+  "by": "stu spivack",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "note": "Look-alike: beef fried rice",
+  "steam": 1,
+  "food": [
+   0.45,
+   0.42,
+   0.7
+  ],
+  "meat": true
+ },
+ "chicken-burger": {
+  "title": "Fried chicken Burger in Milan, Italy",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_chicken_Burger_in_Milan,_Italy.jpg",
+  "by": "Pava",
+  "lic": "CC BY-SA 3.0 it",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0/it/deed.en",
+  "note": "Source says fried chicken burger with salad and mayonnaise; no cheese",
+  "steam": 0,
+  "meat": true
+ },
+ "chicken-leg-piece-plate": {
+  "title": "Tandoori chicken-MB41",
+  "page": "https://commons.wikimedia.org/wiki/File:Tandoori_chicken-MB41.jpg",
+  "by": "Rajeeb Dutta",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Three tandoori chicken legs",
+  "steam": 1,
+  "food": [
+   0.48,
+   0.5,
+   0.8
+  ],
+  "meat": true
+ },
+ "kaju-fry": {
+  "title": "Fried Cashew Nuts Recipe By Sonia Goyal",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_Cashew_Nuts_Recipe_By_Sonia_Goyal.jpg",
+  "by": "Sonia Goyal Jaipur",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "note": "Source says fried cashew nuts",
+  "steam": 0
+ },
+ "chicken-sekuwa": {
+  "title": "Chicken tikka in Araku Valley, Andhra Pradesh 01",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_tikka_in_Araku_Valley,_Andhra_Pradesh_01.jpg",
+  "by": "Satdeep Gill",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Look-alike: Indian chicken tikka grilled on sticks",
+  "steam": 1,
+  "food": [
+   0.47,
+   0.4,
+   0.8
+  ],
+  "meat": true
+ },
+ "aalu-per-plate": {
+  "title": "Soup with skewered potatoes",
+  "page": "https://commons.wikimedia.org/wiki/File:Soup_with_skewered_potatoes.jpg",
+  "by": "uemura",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "note": "Look-alike: whole potatoes on sticks",
+  "steam": 0
+ },
+ "mushroom-per-plate": {
+  "title": "Mushroom skewers at a stand in Omoide Yokocho",
+  "page": "https://commons.wikimedia.org/wiki/File:Mushroom_skewers_at_a_stand_in_Omoide_Yokocho.jpg",
+  "by": "Grendelkhan",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Grilled mushroom on sticks",
+  "steam": 0
  }
 }

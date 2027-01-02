@@ -18,7 +18,7 @@ Read `docs/MANUAL.md` for how people use it and `docs/DESIGN.md` for how it is b
 - `public/cards.js`: groups the dishes into six boxes, then at most six boxes inside each, then a card with every variant. It also forgives spelling in search, and picks for Help me choose. `public/pictures.js`: steam and cold drops. `public/taste.js`: a short taste line for each kind of dish.
 - A photo named after a dish (`buff-steam-momo.webp`) is used for that dish. Without one, the photo of its kind (`steam-momo.webp`) is used.
 - `public/food/`: dish photos. Their sources are in `art/photos.json`. After changing it, run `python art/make-photos.py` to remake `public/food.js` and `public/credits.html`.
-- `public/scene.svg` and `public/art.svg`: original drawings. `art/make-pictures.py` makes `art.svg`.
+- `public/logo/`: the moving logo, cut into parts from `art/logo/logo.jpg` by `art/make-logo.py`. `logo("A")` to `logo("F")` in `common.js` are the six moves: A top bar, B scan page and thank you, C order sent, D opening, E staff login, F loading.
 - `demo/`: a copy of the first demo. Don't build on it.
 
 ## Rules
@@ -31,7 +31,7 @@ Read `docs/MANUAL.md` for how people use it and `docs/DESIGN.md` for how it is b
 - Change the database only by adding to the end of `MIGRATIONS`. Never edit an old entry.
 - Show text with `h()` in `common.js`, never `innerHTML`, so nobody can inject code through a note or a dish name.
 - It must work on a cheap Android phone and on a laptop. Check both widths, about 390 and 1366 pixels.
-- Colours are black and red on white pages: black top bars, red boxes and buttons. Don't copy Coca-Cola's logo or lettering. The owner asked for real dish photos and small animations.
+- Colours come from the logo: maroon top bars with a gold line, red boxes and buttons, cream pages. They are the variables at the top of `style.css`; use those, not new colours. Don't copy Coca-Cola's logo or lettering. The owner asked for real dish photos, never drawings or cartoons of food, and small animations.
 - Steam must rise from the food in the photo, not the background, and only on dishes served steaming. Cold drops sit only on the glass.
 - Photos from the internet must be CC0, public domain, CC BY or CC BY-SA, and credited in `art/photos.json`.
 - Any dish takes 4 taps or fewer to add. No screen has more than six boxes, and guests should not need to scroll on a phone.

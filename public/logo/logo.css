@@ -1,0 +1,60 @@
+/* The moving logo. Every part is cut from the real one by art/make-logo.py; parts.css says where each part sits.
+   logo("A") to logo("F") in common.js: A steam, B laughing, C momo toss, D builds itself, E golden shine, F spins. */
+.logo{position:relative;width:100%;aspect-ratio:1;container-type:inline-size;--u:calc(100cqw / 1254)}
+.logo i,.logo b{position:absolute;display:block}
+.logo i{background-size:100% 100%}.logo b{inset:0}
+.logo .l-clip{clip-path:polygon(0 0,100% 0,100% 69%,0 69%)}
+.logo .l-head{transform-origin:64% 99%}.logo .l-hand{transform-origin:60% 92%}
+.logo .l-trayg{transform-origin:73.8% 32.5%}.logo .l-chef{transform-origin:50% 62%}
+.logo :is(.l-mA,.l-mB,.l-mC,.l-mD,.l-mE,.l-mF){transform-origin:50% 100%}
+.logo .l-rays{left:20.2%;top:21%;width:59.6%;height:59.6%;border-radius:50%;opacity:0;background:repeating-conic-gradient(#ffb52e 0 9deg,#ffb52e00 11deg 20deg,#ffb52e 22deg 22.5deg);-webkit-mask:radial-gradient(circle,#0000 20%,#000 50%,#000 97%,#0000 100%);mask:radial-gradient(circle,#0000 20%,#000 50%,#000 97%,#0000 100%)}
+.logo .l-shine{overflow:hidden}.l-shine::before{content:"";position:absolute;top:-20%;height:140%;width:16%;left:-30%;transform:skewX(-20deg);background:linear-gradient(90deg,#fff0,#fff3c4d9,#fff0)}
+
+/* steam, shared */
+.logo :is(.l-s1,.l-s2,.l-s3){transform-origin:50% 100%}
+.steam .l-s1{animation:steam 3s linear infinite}.steam .l-s2{animation:steam 3s -1.1s linear infinite}.steam .l-s3{animation:steam 3s -2.1s linear infinite}
+@keyframes steam{0%{transform:translateY(calc(var(--u)*34)) scale(.7,.5);opacity:0}25%{opacity:1;transform:translateY(calc(var(--u)*8)) scale(1,.95) skewX(4deg)}55%{opacity:1;transform:translateY(calc(var(--u)*-16)) scale(1.05) skewX(-7deg)}100%{opacity:0;transform:translateY(calc(var(--u)*-62)) scale(1.35,1.15) skewX(8deg)}}
+/* A: menu page, in the top bar */
+.logo.A .l-head{animation:nod 5s ease-in-out infinite}.logo.A .l-trayg{animation:lift 5s ease-in-out infinite}
+@keyframes nod{50%{transform:rotate(-1.6deg)}}
+@keyframes lift{50%{transform:rotate(-.9deg)}}
+/* B: scan page and thank you */
+.logo.B .l-head{animation:laugh 3.6s ease-in-out infinite}.logo.B .l-hand{animation:wave 3.6s ease-in-out infinite}.logo.B .l-trayg{animation:wob 3.6s ease-in-out infinite}.logo.B .l-chef{animation:shake 3.6s ease-in-out infinite}
+@keyframes laugh{0%,62%,100%{transform:none}8%{transform:rotate(-4deg)}16%{transform:rotate(-1.5deg)}24%{transform:rotate(-4.5deg)}32%{transform:rotate(-1.5deg)}40%{transform:rotate(-4deg)}50%{transform:rotate(1deg)}}
+@keyframes shake{0%,50%,100%{transform:none}8%,24%,40%{transform:scaleY(1.012)}16%,32%{transform:scaleY(.995)}}
+@keyframes wave{0%,45%,100%{transform:none}56%{transform:rotate(-11deg)}66%{transform:rotate(7deg)}76%{transform:rotate(-9deg)}88%{transform:rotate(4deg)}}
+@keyframes wob{0%,60%,100%{transform:none}10%,30%{transform:rotate(1.6deg)}20%,40%{transform:rotate(-1.6deg)}}
+/* C: order sent */
+.logo.C .l-mA,.logo.C .l-mB,.logo.C .l-mC,.logo.C .l-mD,.logo.C .l-mE,.logo.C .l-mF{animation:hop 3.2s 3}
+.logo.C .l-mB{animation-delay:.14s}.logo.C .l-mD{animation-delay:.28s}.logo.C .l-mC{animation-delay:.42s}.logo.C .l-mE{animation-delay:.56s}.logo.C .l-mF{animation-delay:.7s}
+@keyframes hop{0%,50%,100%{transform:none}5%{transform:scale(1.1,.8);animation-timing-function:cubic-bezier(.2,.7,.4,1)}22%{transform:translateY(calc(var(--u)*-165)) rotate(8deg) scale(.96,1.06);animation-timing-function:cubic-bezier(.6,0,.8,.4)}38%{transform:none}42%{transform:scale(1.14,.78)}46%{transform:scale(.96,1.07)}}
+.logo.C .l-trayg{animation:dip 3.2s ease-in-out 3}.logo.C .l-head{animation:look 3.2s ease-in-out 3}
+@keyframes dip{0%,62%,100%{transform:none}6%{transform:translateY(calc(var(--u)*5))}14%{transform:translateY(calc(var(--u)*-4)) rotate(-1deg)}40%{transform:translateY(calc(var(--u)*5)) rotate(1deg)}52%{transform:rotate(.5deg)}}
+@keyframes look{0%,70%,100%{transform:none}25%{transform:rotate(-4deg)}50%{transform:rotate(2.5deg)}}
+/* D: when the app opens, once */
+.logo.D i,.logo.D .l-chef,.logo.D .l-trayg{animation-duration:5s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.8,.3,1)}
+.logo.D .l-base{animation-name:dbase}.logo.D .l-disc{animation-name:ddisc}.logo.D .l-banner{animation-name:dban}.logo.D .l-templeL,.logo.D .l-templeR{animation-name:dtem}.logo.D .l-chef{animation-name:dchef}.logo.D .l-hand{animation-name:dhand}.logo.D .l-head{animation-name:dhead}.logo.D .l-trayg{animation-name:dtray}.logo.D .l-tag{animation-name:dtag}
+.logo.D .l-mA,.logo.D .l-mB,.logo.D .l-mC,.logo.D .l-mD,.logo.D .l-mE,.logo.D .l-mF{animation-name:dmomo}.logo.D .l-mB{animation-delay:.06s}.logo.D .l-mD{animation-delay:.12s}.logo.D .l-mC{animation-delay:.18s}.logo.D .l-mE{animation-delay:.24s}.logo.D .l-mF{animation-delay:.5s}
+.logo.D .l-s1,.logo.D .l-s2,.logo.D .l-s3{animation-name:dsteam;animation-timing-function:ease-in-out}.logo.D .l-s2{animation-delay:.25s}.logo.D .l-s3{animation-delay:.5s}
+.logo.D .l-shine::before{animation:dshine 5s both}
+@keyframes dbase{0%{transform:scale(0) rotate(-120deg)}7%{transform:scale(1.04)}9%,100%{transform:none}}
+@keyframes ddisc{0%,7%{transform:scale(0) rotate(-90deg)}14%{transform:scale(1.03)}16%,100%{transform:none}}
+@keyframes dban{0%,12%{transform:scale(0,.6);opacity:0}13%{opacity:1}18%{transform:scale(1.05,1)}21%,100%{transform:none}}
+@keyframes dtem{0%,19%{transform:translateY(100%);opacity:0;clip-path:inset(0 0 100% 0)}21%{opacity:1}28%,100%{transform:none;clip-path:inset(0)}}
+@keyframes dchef{0%,20%{transform:translateY(calc(var(--u)*780))}29%{transform:translateY(calc(var(--u)*-16))}33%,100%{transform:none}}
+@keyframes dtray{0%,26%{transform:rotate(-7deg)}33%{transform:rotate(3deg)}38%,100%{transform:none}}
+@keyframes dhead{0%,30%{transform:rotate(5deg)}36%{transform:rotate(-4deg)}41%,58%{transform:none}62%,70%{transform:rotate(-4deg)}66%,74%,100%{transform:none}}
+@keyframes dhand{0%,30%{transform:rotate(14deg)}36%{transform:rotate(-9deg)}42%{transform:rotate(6deg)}47%,100%{transform:none}}
+@keyframes dmomo{0%,35%{transform:translateY(calc(var(--u)*-150)) scale(.7);opacity:0;animation-timing-function:cubic-bezier(.6,0,.9,.6)}37.5%{opacity:1}41%{transform:none;opacity:1}42.5%{transform:scale(1.16,.74)}44.5%{transform:scale(.95,1.08)}47%,100%{transform:none;opacity:1}}
+@keyframes dsteam{0%,50%{opacity:0;transform:translateY(calc(var(--u)*40)) scale(.7,.3)}57%{opacity:1;transform:none}68%{transform:translateY(calc(var(--u)*-8)) skewX(-7deg)}79%{transform:skewX(5deg)}90%,100%{opacity:1;transform:none}}
+@keyframes dtag{0%,46%{clip-path:inset(0 100% 0 0)}58%,100%{clip-path:inset(0)}}
+@keyframes dshine{0%,58%{left:-30%}70%,100%{left:120%}}
+/* E: staff login */
+.logo.E .l-rays{opacity:.62;animation:spin 24s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.logo.E .l-shine::before{animation:sweep 4s ease-in-out infinite}@keyframes sweep{0%,30%{left:-30%}75%,100%{left:120%}}
+.logo.E .l-head{animation:nod 4s ease-in-out infinite}
+/* F: loading */
+.logo.F{animation:coin 3.4s infinite;transform-origin:50% 100%}
+.logo.F::before{content:"";position:absolute;left:25%;right:25%;bottom:-5%;height:5%;border-radius:50%;background:radial-gradient(closest-side,#0004,#0000)}
+@keyframes coin{0%{transform:none;animation-timing-function:ease-in}8%{transform:scale(1.04,.95);animation-timing-function:ease-out}20%{transform:translateY(-7%) scaleX(.03);animation-timing-function:ease-out}28%{transform:translateY(-10%) scaleX(1);animation-timing-function:ease-in}36%{transform:translateY(-7%) scaleX(.03);animation-timing-function:ease-out}46%{transform:scaleX(1)}51%{transform:scale(1.05,.94)}57%{transform:scale(.985,1.02)}63%,100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.logo,.logo *,.logo *::before{animation:none!important}}

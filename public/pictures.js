@@ -7,14 +7,14 @@ import { FOOD } from "/food.js";
 const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const SAME = { "egg-boil": "boiled-eggs", "egg-poach": "fried-egg", "toast-with-jam": "jam-toast", "badam-sandheko": "peanuts" };
 const own = (item) => slug(item.name.replace(/\(.*?\)/g, ""));
-const nameOf = (card, item) => item ? [own(item), SAME[own(item)], item.of.pic].find((n) => FOOD[n] && !(item.kind === "v" && FOOD[n].meat)) : card.pic;
+export const photoOf = (card, item) => item ? [own(item), SAME[own(item)], item.of.pic].find((n) => FOOD[n] && !(item.kind === "v" && FOOD[n].meat)) : card.pic;
 
 const scenes = new WeakMap(), showing = new Set();
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 export function picture(card, item, big = false) {
   const photo = item?.photo ? item : null; // the owner's own photo of a dish always wins
-  const name = nameOf(card, item), about = FOOD[name];
+  const name = photoOf(card, item), about = FOOD[name];
   const src = photo ? `/api/photo/${photo.id}?v=${photo.photo}` : about && `/food/${name}.webp`;
   const box = h("span", { class: "pic", "aria-hidden": "true" });
   const drawn = () => art(item?.category || card.items?.[0].category || card.name);

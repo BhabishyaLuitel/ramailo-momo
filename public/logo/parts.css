@@ -1,0 +1,21 @@
+/* Made by art/make-logo.py: where each part of the logo sits, in percent. */
+.logo .l-mA { left: 59.968%; top: 23.206%; width: 7.576%; height: 5.821%; background-image: url(/logo/mA.webp); }
+.logo .l-mC { left: 72.089%; top: 23.604%; width: 7.097%; height: 5.582%; background-image: url(/logo/mC.webp); }
+.logo .l-mF { left: 79.506%; top: 24.083%; width: 7.416%; height: 5.183%; background-image: url(/logo/mF.webp); }
+.logo .l-mB { left: 64.354%; top: 23.126%; width: 7.576%; height: 5.901%; background-image: url(/logo/mB.webp); }
+.logo .l-mE { left: 74.801%; top: 23.684%; width: 7.416%; height: 5.582%; background-image: url(/logo/mE.webp); }
+.logo .l-mD { left: 68.820%; top: 23.365%; width: 7.097%; height: 5.742%; background-image: url(/logo/mD.webp); }
+.logo .l-tray { left: 57.815%; top: 28.309%; width: 31.818%; height: 4.705%; background-image: url(/logo/tray.webp); }
+.logo .l-head { left: 31.659%; top: 8.612%; width: 24.163%; height: 31.419%; background-image: url(/logo/head.webp); }
+.logo .l-hand { left: 14.514%; top: 29.346%; width: 11.404%; height: 18.581%; background-image: url(/logo/hand.webp); }
+.logo .l-body { left: 17.624%; top: 30.622%; width: 62.998%; height: 32.137%; background-image: url(/logo/body.webp); }
+.logo .l-banner { left: 4.386%; top: 56.778%; width: 90.750%; height: 24.801%; background-image: url(/logo/banner.webp); }
+.logo .l-shine { left: 4.386%; top: 56.778%; width: 90.750%; height: 24.801%; -webkit-mask: url(/logo/banner.webp) 0 0 / 100% 100%; mask: url(/logo/banner.webp) 0 0 / 100% 100%; }
+.logo .l-disc { left: 17.544%; top: 19.139%; width: 64.434%; height: 60.766%; background-image: url(/logo/disc.webp); }
+.logo .l-templeL { left: 4.785%; top: 45.375%; width: 13.078%; height: 18.581%; background-image: url(/logo/templeL.webp); }
+.logo .l-templeR { left: 81.898%; top: 41.388%; width: 12.679%; height: 22.568%; background-image: url(/logo/templeR.webp); }
+.logo .l-tag { left: 24.163%; top: 81.499%; width: 53.748%; height: 11.005%; background-image: url(/logo/tag.webp); }
+.logo .l-base { left: 0.319%; top: 0.239%; width: 99.123%; height: 99.123%; background-image: url(/logo/base.webp); }
+.logo .l-s1 { left: 68.262%; top: 15.630%; width: 2.153%; height: 6.938%; background-image: url(/logo/s1.webp); }
+.logo .l-s2 { left: 72.010%; top: 13.078%; width: 3.110%; height: 9.330%; background-image: url(/logo/s2.webp); }
+.logo .l-s3 { left: 75.837%; top: 16.667%; width: 2.233%; height: 6.140%; background-image: url(/logo/s3.webp); }

@@ -66,15 +66,20 @@ export function sheet(...kids) {
 }
 export const closeSheet = () => $("sheet").close();
 
-const NS = "http://www.w3.org/2000/svg";
-const ART = [[/jhol/i, "jhol"], [/momo/i, "momo"], [/thukpa/i, "thukpa"], [/chowmein|noodle/i, "noodles"], [/rice/i, "rice"], [/khaja|set/i, "khaja"], [/pizza/i, "pizza"], [/burger/i, "burger"], [/dog/i, "hotdog"],
-  [/non-?veg stick/i, "meatstick"], [/stick/i, "vegstick"], [/non-?veg|chicken|buff/i, "chilli"], [/snack/i, "snack"], [/breakfast/i, "breakfast"], [/tea|coffee/i, "tea"], [/cold|drink/i, "cold"], [/lassi/i, "lassi"], [/tongba/i, "tongba"], [/beer/i, "beer"], [/wine/i, "wine"], [/hukka|hookah/i, "hukka"]];
-export function art(category) {
-  const svg = document.createElementNS(NS, "svg"), use = document.createElementNS(NS, "use");
-  use.setAttribute("href", "/art.svg#" + (ART.find(([r]) => r.test(category))?.[1] || "momo"));
-  svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "art"); svg.append(use);
-  return svg;
+// A real photo for a whole section of the menu. A section we have no photo for shows the logo, never a wrong dish.
+const ART = [[/jhol/i, "jhol-momo"], [/momo/i, "steam-momo"], [/thukpa/i, "thukpa"], [/chowmein|noodle/i, "chowmein"], [/rice/i, "fried-rice"], [/khaja|set/i, "khaja-set"], [/pizza/i, "pizza"], [/burger/i, "veg-burger-with-cheese"], [/dog/i, "hot-dog"],
+  [/non-?veg stick/i, "leg-piece"], [/stick/i, "veg-sticks"], [/non-?veg|chicken|buff/i, "chilly"], [/snack/i, "french-fries"], [/breakfast/i, "boiled-eggs"], [/tea|coffee/i, "tea"], [/cold|drink/i, "coke"], [/lassi/i, "lassi"], [/tongba/i, "tongba"], [/beer/i, "beer"], [/wine/i, "wine"], [/hukka|hookah/i, "hukka"]];
+export const art = (category) => { const pic = ART.find(([r]) => r.test(category))?.[1]; return h("img", { class: "art" + (pic ? "" : " plain"), src: pic ? `/food/small/${pic}.webp` : "/logo/still.webp", alt: "", loading: "lazy" }); };
+
+// The moving logo. A: steam. B: laughing. C: momo toss. D: builds itself. E: golden shine. F: spins. See logo/logo.css.
+export function logo(move) {
+  const part = (n) => h("i", { class: "l-" + n }), group = (n, ...kids) => h("b", { class: "l-" + n }, kids);
+  return h("div", { class: `logo ${move}${"ABCE".includes(move) ? " steam" : ""}`, role: "img", "aria-label": "Ramailo Momo logo" }, ["base", "disc", ...(move === "E" ? ["rays"] : []), "templeL", "templeR", "tag"].map(part),
+    group("clip", group("chef", ...["body", "head", "hand"].map(part), group("trayg", ...["s1", "s2", "s3", "mB", "mE", "mD", "mA", "mF", "mC", "tray"].map(part)))), part("banner"), "DE".includes(move) ? part("shine") : null);
 }
+// True once every part is downloaded, false if that takes too long.
+export const logoReady = (wait) => Promise.race([new Promise((ok) => setTimeout(ok, wait, false)),
+  Promise.all(["base", "disc", "templeL", "templeR", "tag", "body", "head", "hand", "tray", "banner", "mA", "mB", "mC", "mD", "mE", "mF", "s1", "s2", "s3"].map((n) => { const i = new Image(); i.src = `/logo/${n}.webp`; return i.decode(); })).then(() => true, () => false)]);
 export const KIND = { v: "Veg", e: "Egg", n: "Non-veg" };
 export const kindTag = (k) => KIND[k] ? h("span", { class: "kind " + k }, KIND[k]) : null;
 
