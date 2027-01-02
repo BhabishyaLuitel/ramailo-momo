@@ -20,7 +20,7 @@ One Cloudflare Durable Object holds the restaurant’s data and its live connect
 | Server | Cloudflare Worker | Free to start, no computer to look after |
 | Data | SQLite inside the Durable Object | Can be [restored to any point in the last 30 days](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) |
 | Live updates | WebSockets, with a check every 6 seconds if the network blocks them | Orders appear at once |
-| Passwords | Hashed, 600,000 rounds, with a secret kept outside the data | Follows [OWASP’s advice](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) |
+| Owner password | Hashed, 600,000 rounds, with a secret kept outside the data | Follows [OWASP’s advice](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) |
 
 **Data kept:** dishes, photos, tables, bills, orders, the lines on each order, staff calls, star ratings, feedback, settings and logins. Lines taken off a bill are kept and marked, so the owner’s records stay honest.
 
@@ -36,6 +36,8 @@ One Cloudflare Durable Object holds the restaurant’s data and its live connect
 - **No WhatsApp.** The first demo used it, and it was too much hassle.
 - **Guests scan, staff don't.** Each code belongs to one table. The plain address asks the guest to scan.
 - **Staff accept every order.** This stops joke orders and orders the kitchen can't make.
+- **No staff password.** The kitchen is open and everyone shares one laptop at the counter, so staff have nothing to remember. The owner turns the laptop on once with the owner password. That step stays because the website is public, and without it anyone could open the counter page and accept orders.
+- **The owner page is separate** and closes after an hour, because it may be opened on the counter laptop. Sales totals show only there.
 - **Four cabins: 11, 12, 13 and 14.** Each seats 4 to 8 people. Other tables are added in the app.
 - **Six pictures first, not a long list.** In a trial with a friend, 124 dishes in 22 sections were too hard to look through. Now each of the six opens at most six smaller boxes, and each of those opens a card with every variant and its picture. Any dish takes 4 taps or fewer, without scrolling on a phone.
 - **Search forgives spelling.** “Jol momo”, “tupa” and “extreme” find the right dish.
@@ -44,7 +46,7 @@ One Cloudflare Durable Object holds the restaurant’s data and its live connect
 - **Taste lines** say how a kind of dish usually tastes, in our own words. They are not reviews.
 - **Stars are from our own guests.** After paying, a guest can tap 1 to 5 stars for each dish, with no name. Stars show once a dish has 3 ratings.
 - **The logo sets the colours.** Maroon from the sign, red from the scarf, gold from the line around it and cream from behind the chef. The pages are a lighter cream so the food photos and prices are easy to see.
-- **Each moving logo has one job.** Steam in the top bar, building itself on the first visit, tossing momos when an order is sent, laughing on the scan page and the thank you, shining on the staff login, spinning while something loads. The opening takes about 3 seconds, shows once a visit, and a tap skips it. It is left out on slow internet and on phones set to show less movement.
+- **Each moving logo has one job.** Steam in the top bar, building itself on the first visit, tossing momos when an order is sent, laughing on the scan page and the thank you, shining on the owner login, spinning while something loads. The opening takes about 3 seconds, shows once a visit, and a tap skips it. It is left out on slow internet and on phones set to show less movement.
 - **Steam comes from the food.** Each photo has the food’s position marked, so steam rises from there, strong on soup and none on fried snacks. Cold drops sit only on the glass. Both stop for people who switch off motion.
 - **Borrowed photos for now.** They come from Wikimedia Commons and Flickr under licences that allow business use, with credits on their own page. The owner’s own photos replace them.
 - **One open call for each cabin.** More taps change nothing until staff press Done, so there are no duplicates.
@@ -59,7 +61,7 @@ One Cloudflare Durable Object holds the restaurant’s data and its live connect
 
 It succeeds if there is no forgotten order and no wrong bill for a full week, and the staff want to keep it.
 
-1. **Set up:** put it online and choose the passwords.
+1. **Set up:** put it online and choose the owner password.
 2. **Prepare:** check the menu, add photos of the best sellers and print the cards.
 3. **Trial:** use all four cabins for three days, with paper as a backup.
 4. **Launch:** fix what the trial shows, then add the other tables.
@@ -67,7 +69,7 @@ It succeeds if there is no forgotten order and no wrong bill for a full week, an
 | Risk | What to do |
 | --- | --- |
 | The internet or power goes | Paper pad, and a phone with mobile data as a second staff screen |
-| The laptop is closed or asleep | Keep a phone logged in too; both ring |
+| The laptop is closed or asleep | Keep it plugged in and open. The owner's phone can show orders too |
 | Older guests don’t want to scan | Staff add their order from **Tables** |
 | Someone orders as a joke | Nothing is cooked or charged until staff accept it |
 | The bill is mistaken for a tax invoice | Every bill says it is an order summary |

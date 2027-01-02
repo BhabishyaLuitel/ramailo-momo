@@ -14,8 +14,8 @@ Not started. Talk to the restaurant before building any of these.
 
 | Idea | What is already there to build on |
 | --- | --- |
-| Kitchen screen with live orders, priority tags and cooking timers | Every order keeps the time it was made, accepted and served, and the staff page already updates live. Needs a kitchen login and a priority on each order. |
-| Sales reports and best-selling items | The **Sales** page has a first version: by day, best sellers, busy hours and a download. Add months, discounts given and profit. |
+| Kitchen screen with live orders, priority tags and cooking timers | Every order keeps the time it was made, accepted and served, and the counter page already updates live. Needs a priority on each order. |
+| Sales reports and best-selling items | The **Sales** page shows every day and month, best sellers, busy hours, discounts and a download. Add costs and profit. |
 | Bill splitting and tips | `bill()` in `src/restaurant.js` is the one place a bill is added up. Splitting needs a table of payments for each bill. |
 | Online payment | Needs a merchant account (eSewa, Khalti or Fonepay) and its fees. The server must check each payment itself. |
 | Wi-Fi details, membership, discounts, rewards and games | Wi-Fi is one more setting. Membership collects personal data, so it must be optional and ask clearly first. |

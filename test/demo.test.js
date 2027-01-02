@@ -7,8 +7,8 @@ const { call, post, start, stop } = app(8792);
 let owner, staff, cabins, menu;
 before(async () => {
   await start();
-  owner = (await post("setup", { code: "setup-code-123", owner: "owner-pass", staff: "staff-pass" })).cookie;
-  staff = (await post("login", { password: "staff-pass" })).cookie;
+  owner = (await post("setup", { code: "setup-code-123", owner: "owner-pass" })).cookie;
+  staff = (await post("login", { password: "owner-pass", use: "counter" })).cookie;
   cabins = (await call("staff/state", { cookie: staff })).out.tables; menu = (await call("menu")).out.items;
 });
 after(stop);

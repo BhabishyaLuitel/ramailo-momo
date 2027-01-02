@@ -7,21 +7,24 @@ const { base, call, post, start, stop } = app(8791);
 let owner, staff;
 before(start); after(stop);
 
-test("setup needs the code, works once, and the two logins differ", async () => {
-  assert.equal((await post("setup", { code: "wrong-code-1", owner: "owner-pass", staff: "staff-pass" })).status, 401);
-  assert.equal((await post("setup", { code: "setup-code-123", owner: "same-pass", staff: "same-pass" })).status, 400);
-  const s = await post("setup", { code: "setup-code-123", owner: "owner-pass", staff: "staff-pass" });
-  assert.equal(s.status, 200); owner = s.cookie;
-  assert.match(s.res.headers.get("set-cookie"), /HttpOnly; Secure; SameSite=Strict/);
-  assert.equal((await post("setup", { code: "guess", owner: "hacker-pass", staff: "hacker-two" })).status, 401);
-  assert.equal((await call("staff/state", { cookie: owner })).status, 200, "a wrong code changes nothing");
-  const l = await post("login", { password: "staff-pass" });
-  assert.equal(l.out.role, "staff"); staff = l.cookie;
+test("setup needs the code and one owner password, and turns on the counter with no staff password", async () => {
+  assert.equal((await post("setup", { code: "wrong-code-1", owner: "owner-pass" })).status, 401);
+  assert.equal((await post("setup", { code: "setup-code-123", owner: "short" })).status, 400);
+  const s = await post("setup", { code: "setup-code-123", owner: "owner-pass", use: "counter" });
+  assert.equal(s.status, 200); staff = s.cookie; assert.match(staff, /^login=/);
+  assert.match(s.res.headers.get("set-cookie"), /Max-Age=34560000; HttpOnly; Secure; SameSite=Strict/, "it stays open");
+  assert.equal((await post("setup", { code: "guess", owner: "hacker-pass" })).status, 401);
+  assert.equal((await call("staff/state", { cookie: staff })).status, 200, "a wrong code changes nothing");
+  const l = await post("login", { password: "owner-pass" }); owner = l.cookie;
+  assert.match(l.res.headers.get("set-cookie"), /^owner=.*Max-Age=3600;/, "the owner page closes after an hour");
+  assert.match((await post("login", { password: "owner-pass", keep: true })).res.headers.get("set-cookie"), /Max-Age=2592000;/, "unless they ask to stay logged in");
+  const see = async (cookie) => { const { counter, owner } = (await call("login", { cookie })).out; return [counter, !!owner]; };
+  assert.deepEqual([await see(staff), await see(owner), await see(`${staff}; ${owner}`), await see("")], [[true, false], [false, true], [true, true], [false, false]]);
 });
 test("nothing private opens without a login, and staff can't do owner things", async () => {
-  for (const p of ["state", "sales", "export", "invoice/1"]) assert.equal((await call("staff/" + p)).status, 401, p);
-  for (const [p, d] of [["items", { name: "x", category: "y", price: 1 }], ["tables", { name: "x" }], ["password", { role: "owner", password: "12345678" }]]) assert.equal((await post("staff/" + p, d, staff)).status, 403, p);
-  assert.equal((await call("staff/sales", { cookie: staff })).status, 403);
+  for (const p of ["state", "sales", "day/2027-01-01", "bills", "export", "invoice/1"]) assert.equal((await call("staff/" + p)).status, 401, p);
+  for (const [p, d] of [["items", { name: "x", category: "y", price: 1 }], ["tables", { name: "x" }], ["password", { password: "12345678" }], ["counters", {}]]) assert.equal((await post("staff/" + p, d, staff)).status, 403, p);
+  for (const p of ["sales", "day/2027-01-01", "feedback", "settings", "export"]) assert.equal((await call("staff/" + p, { cookie: staff })).status, 403, p);
   assert.equal((await call("staff/state", { cookie: owner })).status, 200);
 });
 test("other websites can't make changes", async () => {
@@ -55,7 +58,18 @@ test("an order goes from guest to paid bill", async () => {
   assert.equal((await call("t/" + t.token)).out.orders.length, 0, "the next guests start fresh");
   assert.equal((await post(`staff/tables/${t.id}/close`, { method: "cash" }, staff)).status, 409);
   const sales = (await call("staff/sales", { cookie: owner })).out;
-  assert.equal(sales.days[0].total, 300); assert.equal(sales.methods[0].method, "qr");
+  assert.equal(sales.days[0].total, 300); assert.equal(sales.days[0].day, sales.today);
+  await post(`staff/tables/${t.id}/orders`, { id: id(), items: [{ id: momo.id, qty: 1 }, { id: tea.id, qty: 1 }] }, staff); // the next guests, with one dish taken off and a discount
+  const now = (await call("staff/state", { cookie: staff })).out.tables[1].orders[0].lines.find((l) => l.name === "Milk Tea");
+  await post(`staff/lines/${now.id}/remove`, {}, staff); await post(`staff/tables/${t.id}/discount`, { kind: "rs", value: 30 }, staff); await post(`staff/tables/${t.id}/close`, { method: "cash" }, staff);
+  const day = (await call("staff/day/" + sales.today, { cookie: owner })).out;
+  assert.deepEqual([day.total, day.bills.map((b) => [b.number, b.total, b.method]), day.discount, day.orders], [400, [[2, 100, "cash"], [1, 300, "qr"]], 30, 2]);
+  assert.deepEqual(day.methods, [{ method: "qr", bills: 1, total: 300 }, { method: "cash", bills: 1, total: 100 }]);
+  assert.deepEqual(day.dishes.map((d) => [d.name, d.qty, d.total]), [["Chicken Steam Momo", 3, 390], ["Milk Tea", 1, 40]]);
+  assert.deepEqual([day.rejected.map((o) => [o.table, o.reason, o.lines[0].qty]), day.removed.map((l) => [l.name, l.qty, l.total])], [[["Cabin 12", "This dish is finished", 5]], [["Milk Tea", 1, 40]]]);
+  assert.deepEqual((await call("staff/bills", { cookie: staff })).out, day.bills, "the counter can print today's bills again");
+  const empty = (await call("staff/day/2026-02-28", { cookie: owner })).out; assert.deepEqual([empty.total, empty.bills, empty.orders], [0, [], 0]);
+  for (const d of ["2026-02-30", "today", ""]) assert.equal((await call("staff/day/" + d, { cookie: owner })).status, 400, d);
   assert.deepEqual((await call("menu")).out.popular, [momo.id, tea.id], "paid dishes become popular, most first; rejected ones don't count");
   assert.match((await call("staff/export", { cookie: owner })).out, /"Cabin 12","qr","Chicken Steam Momo","2","130","260"/);
 });
@@ -79,9 +93,14 @@ test("live updates reach the right people", async () => {
   ws.send("ping"); await post(`t/${t.token}/call`, { what: "water" }); await new Promise((r) => setTimeout(r, 400));
   assert.ok(got.includes("pong")); assert.equal(JSON.parse(got.at(-1)).call.what, "water"); ws.close();
 });
-test("changing the staff password logs staff out, and guessing gets blocked", async () => {
-  assert.equal((await post("staff/password", { role: "staff", password: "new-staff-pass" }, owner)).status, 200);
+test("the owner can turn counters off, only the owner page logs out, and guessing gets blocked", async () => {
+  assert.equal((await post("logout", {}, staff)).status, 200); assert.equal((await call("staff/state", { cookie: staff })).status, 200, "a counter can't be logged out by mistake");
+  assert.equal((await post("counters", {}, owner)).status, 404); assert.equal((await post("staff/counters", {}, owner)).status, 200);
   assert.equal((await call("staff/state", { cookie: staff })).status, 401);
+  const changed = await post("staff/password", { password: "new-owner-pass" }, owner); assert.equal(changed.status, 200);
+  assert.equal((await call("staff/sales", { cookie: owner })).status, 401, "the old login ends"); assert.equal((await call("staff/sales", { cookie: changed.cookie })).status, 200);
+  assert.equal((await post("login", { password: "owner-pass" })).status, 401); assert.equal((await post("login", { password: "new-owner-pass", use: "counter" })).status, 200);
+  await post("logout", {}, changed.cookie); assert.equal((await call("staff/sales", { cookie: changed.cookie })).status, 401);
   let last; for (let i = 0; i < 9; i++) last = (await post("login", { password: "guess-" + i })).status;
   assert.equal(last, 429);
 });

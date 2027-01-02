@@ -4,7 +4,9 @@ import { newSalt, hashPassword, sha256, sameText, randomHex } from "./secure.js"
 
 const TABLES = ["Cabin 11", "Cabin 12", "Cabin 13", "Cabin 14"];
 const DAY = 86400000, NPT = 345 * 60000; // Nepal is UTC+5:45
-const MONTHS_LOGIN = 30 * DAY;
+// The counter laptop is turned on once with the owner password and then stays open. The owner page closes after an hour,
+// because it may have been opened on the counter laptop, unless the owner asks to stay logged in on their own device.
+const COUNTER = 400 * DAY, OWNER = 3600000, OWNER_KEPT = 30 * DAY;
 
 // Each entry runs once, in order. To change the database later, add a new entry at the end.
 const MIGRATIONS = [`
@@ -278,59 +280,73 @@ export class Restaurant extends DurableObject {
   /* ---------- accounts ---------- */
 
   checkPassword(password) { if (typeof password !== "string" || password.length < 8 || password.length > 100) throw new Bad("Passwords need at least 8 characters."); }
-  async setPassword(role, password) {
+  async setPassword(password) { // the owner's. There is no staff password.
     this.checkPassword(password);
     const salt = newSalt();
-    this.setMeta("password:" + role, salt + ":" + await hashPassword(password, salt, this.env.SETUP_CODE));
-    this.run("DELETE FROM logins WHERE role=?", role); // everyone using the old password must log in again
+    this.setMeta("password:owner", salt + ":" + await hashPassword(password, salt, this.env.SETUP_CODE));
+    this.run("DELETE FROM logins WHERE role='owner'"); // everyone using the old password must log in again
   }
-  async login(role) {
-    const token = randomHex(32);
+  closeCounters() {
+    this.run("DELETE FROM logins WHERE role='staff'");
+    for (const ws of this.ctx.getWebSockets("staff")) ws.close(4001, "Turned off");
+  }
+  cookie(role, token, age) { return `${role === "owner" ? "owner" : "login"}=${token}; Path=/api; Max-Age=${Math.floor(age / 1000)}; HttpOnly; Secure; SameSite=Strict`; }
+  // role is "staff" for a counter laptop, or "owner". A device can hold both, one for each page.
+  async login(role, keep) {
+    const token = randomHex(32), age = role === "staff" ? COUNTER : keep ? OWNER_KEPT : OWNER;
     this.run("DELETE FROM logins WHERE expires<?", Date.now());
-    this.run("INSERT INTO logins VALUES (?,?,?)", await sha256(token), role, Date.now() + MONTHS_LOGIN);
-    return json({ role }, { headers: { "set-cookie": `login=${token}; Path=/api; Max-Age=${MONTHS_LOGIN / 1000}; HttpOnly; Secure; SameSite=Strict` } });
+    this.run("INSERT INTO logins VALUES (?,?,?)", await sha256(token), role, Date.now() + age);
+    return json({ role }, { headers: { "set-cookie": this.cookie(role, token, age) } });
   }
-  async who(request) {
-    const token = /(?:^|;\s*)login=([0-9a-f]{64})/.exec(request.headers.get("cookie") || "")?.[1];
-    return token ? this.row("SELECT role FROM logins WHERE hash=? AND expires>?", await sha256(token), Date.now())?.role : undefined;
+  tokens(request) { return [...(request.headers.get("cookie") || "").matchAll(/(?:^|;\s*)(?:login|owner)=([0-9a-f]{64})(?=;|$)/g)].slice(0, 4).map((m) => m[1]); }
+  async who(request) { // what this device may open: { staff, owner }, each with its token and when it ends
+    const is = {};
+    for (const token of this.tokens(request)) {
+      const l = this.row("SELECT role,expires FROM logins WHERE hash=? AND expires>?", await sha256(token), Date.now());
+      if (l) is[l.role] = { token, expires: l.expires };
+    }
+    return is;
   }
   async account(request, area) {
-    if (request.method === "GET" && area === "login") return json({ role: await this.who(request) || null, ready: !!this.meta("password:owner") });
+    if (request.method === "GET" && area === "login") {
+      const { staff, owner } = await this.who(request), headers = {};
+      if (staff && staff.expires < Date.now() + COUNTER - DAY) { // starts again each day it is used, so a counter in use never closes
+        this.run("UPDATE logins SET expires=? WHERE hash=?", Date.now() + COUNTER, await sha256(staff.token));
+        headers["set-cookie"] = this.cookie("staff", staff.token, COUNTER);
+      }
+      return json({ counter: !!staff, owner: owner?.expires || null, ready: !!this.meta("password:owner") }, { headers });
+    }
     if (request.method !== "POST") throw new Bad("Not found.", 404);
     if (area === "logout") {
-      const token = /login=([0-9a-f]{64})/.exec(request.headers.get("cookie") || "")?.[1];
-      if (token) this.run("DELETE FROM logins WHERE hash=?", await sha256(token));
-      return json({ ok: true }, { headers: { "set-cookie": "login=; Path=/api; Max-Age=0; HttpOnly; Secure; SameSite=Strict" } });
+      const { owner } = await this.who(request); // only the owner page logs out. The owner turns counters off in Settings.
+      if (owner) this.run("DELETE FROM logins WHERE hash=?", await sha256(owner.token));
+      return json({ ok: true }, { headers: { "set-cookie": this.cookie("owner", "", 0) } });
     }
     const from = request.headers.get("cf-connecting-ip") || "local", now = Date.now();
     const recent = (this.fails.get(from) || []).filter((t) => now - t < 15 * 60000);
     if (recent.length >= 8) throw new Bad("Too many wrong tries. Wait 15 minutes and try again.", 429);
     this.fails.set(from, [...recent, now]); // counted first, so many tries at once can't slip past
-    const b = await this.body(request);
+    const b = await this.body(request), role = b.use === "counter" ? "staff" : "owner";
     if (area === "setup") {
       // Also the way back in if the owner forgets the password: the code lives only in the Cloudflare account.
       if (!this.env.SETUP_CODE || this.env.SETUP_CODE.length < 12) throw new Bad("Add the SETUP_CODE secret in Cloudflare first, with at least 12 characters.", 503);
       if (!sameText(String(b.code || ""), this.env.SETUP_CODE)) throw new Bad("That setup code isn't right.", 401);
-      this.checkPassword(b.owner); this.checkPassword(b.staff);
-      if (b.owner === b.staff) throw new Bad("Use two different passwords.");
-      await this.setPassword("staff", b.staff);
-      await this.setPassword("owner", b.owner);
+      await this.setPassword(b.owner);
+      this.closeCounters();
       this.fails.delete(from);
-      return this.login("owner");
+      return this.login(role, b.keep === true);
     }
-    for (const role of ["owner", "staff"]) {
-      const [salt, hash] = (this.meta("password:" + role) || ":").split(":");
-      if (salt && sameText(await hashPassword(String(b.password || "").slice(0, 100), salt, this.env.SETUP_CODE), hash)) { this.fails.delete(from); return this.login(role); }
-    }
+    const [salt, hash] = (this.meta("password:owner") || ":").split(":");
+    if (salt && sameText(await hashPassword(String(b.password || "").slice(0, 100), salt, this.env.SETUP_CODE), hash)) { this.fails.delete(from); return this.login(role, b.keep === true); }
     throw new Bad("That password isn't right.", 401);
   }
 
   /* ---------- staff and owner ---------- */
 
   async staff(request, area, idText, action) {
-    const role = await this.who(request);
-    if (!role) throw new Bad("Please log in.", 401);
-    const owner = () => { if (role !== "owner") throw new Bad("Only the owner can do this.", 403); };
+    const is = await this.who(request);
+    if (!is.staff && !is.owner) throw new Bad("Please log in.", 401);
+    const owner = () => { if (!is.owner) throw new Bad("Only the owner can do this.", 403); };
     const m = request.method, id = Number(idText);
 
     if (m === "GET" && area === "state") return json(this.board());
@@ -440,15 +456,15 @@ export class Restaurant extends DurableObject {
     if (m === "GET" && area === "feedback") { owner(); return json({ ...this.row("SELECT COUNT(*) AS count, AVG(stars) AS average FROM feedback"),
       list: this.rows("SELECT f.bill_id AS id, b.number, f.table_name AS \"table\", f.stars, f.comment, f.at FROM feedback f JOIN bills b ON b.id=f.bill_id ORDER BY f.at DESC LIMIT 200") }); }
     if (m === "GET" && area === "sales") { owner(); return json(this.sales()); }
+    if (m === "GET" && area === "day") { owner(); return json(this.day(idText || "")); }
+    if (m === "GET" && area === "bills") { this.need("bill"); return json(this.paidBills(midnight(), Date.now() + DAY)); } // today's, so the counter can print one again
     if (m === "GET" && area === "export") { owner(); return this.csv(); }
     if (m === "POST" && area === "password") {
       owner();
-      const b = await this.body(request);
-      if (!["owner", "staff"].includes(b.role)) throw new Bad("Bad request.");
-      await this.setPassword(b.role, b.password);
-      if (b.role === "staff") for (const ws of this.ctx.getWebSockets("staff")) ws.close(4001, "Log in again");
-      return b.role === "owner" ? this.login("owner") : json({ ok: true });
+      await this.setPassword((await this.body(request)).password);
+      return this.login("owner", is.owner.expires > Date.now() + OWNER);
     }
+    if (m === "POST" && area === "counters") { owner(); this.closeCounters(); return json({ ok: true }); }
     throw new Bad("Not found.", 404);
   }
 
@@ -468,16 +484,39 @@ export class Restaurant extends DurableObject {
     return json(s);
   }
 
+  paidBills(from, to) { return this.rows("SELECT id,number,table_name AS \"table\",closed_at AS at,total,method FROM bills WHERE closed_at>=? AND closed_at<? AND number IS NOT NULL ORDER BY closed_at DESC", from, to); }
+  // Every day there has been, newest first, and what sold in the last 30 days.
   sales() {
-    const since = midnight() - 29 * DAY, day = `date((closed_at+${NPT})/1000,'unixepoch')`, hour = `CAST(strftime('%H',(o.created_at+${NPT})/1000,'unixepoch') AS INTEGER)`;
+    const since = midnight() - 29 * DAY, day = `date((closed_at+${NPT})/1000,'unixepoch')`;
     return {
-      days: this.rows(`SELECT ${day} AS day, COUNT(*) AS bills, SUM(total) AS total FROM bills WHERE closed_at>=? AND total>0 GROUP BY day ORDER BY day DESC`, since),
-      methods: this.rows("SELECT method, COUNT(*) AS bills, SUM(total) AS total FROM bills WHERE closed_at>=? AND total>0 GROUP BY method ORDER BY total DESC", midnight()),
-      top: this.rows(`SELECT l.name, SUM(l.qty) AS qty, SUM(l.qty*l.price) AS total FROM bills b JOIN orders o ON o.bill_id=b.id JOIN lines l ON l.order_id=o.id
-        WHERE b.closed_at>=? AND l.removed=0 AND o.status IN ('cooking','served') GROUP BY l.name ORDER BY qty DESC LIMIT 12`, since),
-      hours: this.rows(`SELECT ${hour} AS hour, COUNT(*) AS orders FROM orders o WHERE o.created_at>=? AND o.status<>'rejected' GROUP BY hour ORDER BY hour`, since),
-      bills: this.rows("SELECT id,number,table_name AS \"table\",closed_at AS at,total,method FROM bills WHERE closed_at>=? AND number IS NOT NULL ORDER BY closed_at DESC LIMIT 100", since),
+      today: new Date(Date.now() + NPT).toISOString().slice(0, 10),
+      days: this.rows(`SELECT ${day} AS day, COUNT(*) AS bills, SUM(total) AS total FROM bills WHERE closed_at IS NOT NULL AND number IS NOT NULL GROUP BY day ORDER BY day DESC`),
+      top: this.dishes(since, Date.now() + DAY).slice(0, 12),
+      hours: this.hours(since, Date.now() + DAY),
     };
+  }
+  dishes(from, to) {
+    return this.rows(`SELECT l.name, SUM(l.qty) AS qty, SUM(l.qty*l.price) AS total FROM bills b JOIN orders o ON o.bill_id=b.id JOIN lines l ON l.order_id=o.id
+      WHERE b.closed_at>=? AND b.closed_at<? AND l.removed=0 AND o.status IN ('cooking','served') GROUP BY l.name ORDER BY qty DESC, total DESC, l.name`, from, to);
+  }
+  hours(from, to) {
+    return this.rows(`SELECT CAST(strftime('%H',(created_at+${NPT})/1000,'unixepoch') AS INTEGER) AS hour, COUNT(*) AS orders FROM orders
+      WHERE created_at>=? AND created_at<? AND status<>'rejected' GROUP BY hour ORDER BY hour`, from, to);
+  }
+  // Everything that happened on one day in Nepal, written 2027-01-31.
+  day(name) {
+    const utc = /^\d{4}-\d\d-\d\d$/.test(name) ? Date.parse(name + "T00:00:00Z") : NaN;
+    if (!(utc > 0) || new Date(utc).toISOString().slice(0, 10) !== name) throw new Bad("Choose a day.");
+    const from = utc - NPT, to = from + DAY, bills = this.paidBills(from, to), full = this.rows("SELECT * FROM bills WHERE closed_at>=? AND closed_at<? AND number IS NOT NULL", from, to).map((b) => this.bill(b));
+    const add = (k) => full.reduce((n, b) => n + b[k], 0), ways = new Map();
+    for (const b of bills) { const w = ways.get(b.method) || { method: b.method, bills: 0, total: 0 }; w.bills++; w.total += b.total; ways.set(b.method, w); }
+    return { day: name, bills, total: bills.reduce((n, b) => n + b.total, 0), discount: add("discount"), tax: add("tax"),
+      methods: [...ways.values()].sort((a, b) => b.total - a.total), dishes: this.dishes(from, to), hours: this.hours(from, to),
+      orders: this.row("SELECT COUNT(*) AS n FROM orders WHERE created_at>=? AND created_at<? AND status<>'rejected'", from, to).n,
+      rejected: this.ordersWhere("o.status='rejected' AND o.created_at>=? AND o.created_at<?", from, to).map((o) => ({ id: o.id, table: o.table, at: o.at, reason: o.reason, lines: o.lines })),
+      removed: this.rows(`SELECT b.table_name AS "table", b.number, l.name, l.qty, l.qty*l.price AS total, o.created_at AS at FROM lines l JOIN orders o ON o.id=l.order_id JOIN bills b ON b.id=o.bill_id
+        WHERE l.removed=1 AND o.status<>'rejected' AND o.created_at>=? AND o.created_at<? ORDER BY o.created_at DESC`, from, to),
+      feedback: this.settings().feedback ? this.row("SELECT COUNT(*) AS count, AVG(stars) AS average FROM feedback WHERE at>=? AND at<?", from, to) : null };
   }
   csv() {
     const cell = (v) => { const s = String(v ?? ""); return `"${(typeof v !== "number" && /^[=+\-@\t\r]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"`; }; // stops spreadsheet formulas
